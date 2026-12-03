@@ -1,0 +1,25 @@
+name: História de utilizador
+description: Funcionalidade do Product Backlog
+labels: ["user-story"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: História
+      description: Como <papel>, quero <objectivo> para <benefício>.
+    validations: { required: true }
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Critérios de aceitação
+      value: "- [ ] \n- [ ] "
+    validations: { required: true }
+  - type: input
+    id: req
+    attributes:
+      label: Requisito do enunciado
+      placeholder: F3, F6 …
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notas / dependências
