@@ -3,10 +3,17 @@ import '../../features/auth/presentation/screens/google_credential_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/registo_screen.dart';
 import '../../features/common/placeholder_screen.dart';
+import '../../features/home/presentation/screens/inicio_solicitante_screen.dart';
+import '../../features/pickup/presentation/screens/confirmar_levantamento_screen.dart';
+import '../../features/pickup/presentation/screens/detalhe_equipamento_screen.dart';
+import '../../features/pickup/presentation/screens/levantamento_concluido_screen.dart';
+import '../../features/pickup/presentation/screens/relatar_problema_screen.dart';
 import '../../features/profile/presentation/screens/perfil_screen.dart';
+import '../../features/scan/presentation/screens/scan_screen.dart';
 import '../../features/shell/solicitante_shell.dart';
 import '../../features/shell/tecnico_shell.dart';
 import 'app_routes.dart';
+import 'route_args.dart';
 
 /// Gerador central de rotas (`onGenerateRoute`).
 ///
@@ -15,6 +22,7 @@ import 'app_routes.dart';
 class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final name = settings.name;
+    final args = settings.arguments;
 
     Widget page;
     switch (name) {
@@ -30,6 +38,18 @@ class AppRouter {
         page = const GoogleCredentialScreen();
       case AppRoutes.perfil:
         page = const PerfilScreen();
+      case AppRoutes.inicioSolicitante:
+        page = const InicioSolicitanteScreen();
+      case AppRoutes.scan:
+        page = ScanScreen(args: args as ScanArgs);
+      case AppRoutes.confirmarLevantamento:
+        page = ConfirmarLevantamentoScreen(args: args as RequestArgs);
+      case AppRoutes.detalheEquipamento:
+        page = DetalheEquipamentoScreen(args: args as EquipmentArgs);
+      case AppRoutes.relatarProblema:
+        page = RelatarProblemaScreen(args: args as ProblemArgs);
+      case AppRoutes.levantamentoConcluido:
+        page = LevantamentoConcluidoScreen(args: args as RequestArgs);
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }

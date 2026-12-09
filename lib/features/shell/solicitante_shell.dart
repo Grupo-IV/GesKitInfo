@@ -3,6 +3,7 @@ import '../../core/routing/app_routes.dart';
 import '../../core/routing/route_args.dart';
 import '../../core/widgets/gk_bottom_nav.dart';
 import '../common/placeholder_screen.dart';
+import '../home/presentation/screens/inicio_solicitante_screen.dart';
 import '../profile/presentation/screens/perfil_screen.dart';
 import 'gk_shell.dart';
 
@@ -26,7 +27,7 @@ class SolicitanteShell extends StatelessWidget {
         GkNavItem(icon: Icons.person_outline_rounded, label: 'Perfil'),
       ],
       pages: const [
-        PlaceholderScreen(title: 'Início', subtitle: 'Solicitante', inShell: true, showBack: false),
+        InicioSolicitanteScreen(),
         PlaceholderScreen(title: 'Meus pedidos', inShell: true, showBack: false),
         PlaceholderScreen(title: 'Alertas', inShell: true, showBack: false),
         PerfilScreen(inShell: true),
