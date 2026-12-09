@@ -7,18 +7,21 @@ import 'state/app_state.dart';
 
 /// Raiz da aplicação: [MaterialApp] com tema, `onGenerateRoute` e [AppScope].
 class GesKitInfoApp extends StatefulWidget {
-  const GesKitInfoApp({super.key});
+  const GesKitInfoApp({super.key, this.state});
+
+  /// Estado global (injectado em `main`). Se omisso, cria um próprio (testes).
+  final AppState? state;
 
   @override
   State<GesKitInfoApp> createState() => _GesKitInfoAppState();
 }
 
 class _GesKitInfoAppState extends State<GesKitInfoApp> {
-  final AppState _state = AppState();
+  late final AppState _state = widget.state ?? AppState();
 
   @override
   void dispose() {
-    _state.dispose();
+    if (widget.state == null) _state.dispose();
     super.dispose();
   }
 
