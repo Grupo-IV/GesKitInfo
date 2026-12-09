@@ -18,6 +18,10 @@ import '../../features/locations/presentation/screens/registar_local_screen.dart
 import '../../features/profile/presentation/screens/perfil_screen.dart';
 import '../../features/reception/presentation/screens/conferir_devolucao_screen.dart';
 import '../../features/reception/presentation/screens/recepcao_concluida_screen.dart';
+import '../../features/requests/presentation/screens/detalhe_pedido_screen.dart';
+import '../../features/requests/presentation/screens/meus_pedidos_screen.dart';
+import '../../features/return/presentation/screens/devolucao_registada_screen.dart';
+import '../../features/return/presentation/screens/devolver_screen.dart';
 import '../../features/scan/presentation/screens/scan_screen.dart';
 import '../../features/shell/solicitante_shell.dart';
 import '../../features/shell/tecnico_shell.dart';
@@ -61,6 +65,14 @@ class AppRouter {
         page = ConferirDevolucaoScreen(args: args as RequestArgs);
       case AppRoutes.recepcaoConcluida:
         page = RecepcaoConcluidaScreen(args: args as RequestArgs);
+      case AppRoutes.meusPedidos:
+        page = const MeusPedidosScreen();
+      case AppRoutes.detalhePedido:
+        page = DetalhePedidoScreen(args: args as RequestArgs);
+      case AppRoutes.devolver:
+        page = DevolverScreen(args: args as RequestArgs);
+      case AppRoutes.devolucaoRegistada:
+        page = DevolucaoRegistadaScreen(args: args as RequestArgs);
       case AppRoutes.scan:
         page = ScanScreen(args: args as ScanArgs);
       case AppRoutes.confirmarLevantamento:
