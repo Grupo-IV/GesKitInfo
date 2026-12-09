@@ -57,12 +57,15 @@ class LocationArgs {
 }
 
 /// Modo de repasse (F5): online (servidor) ou offline (Wi-Fi Direct).
-enum TransferMode { online, offline }
+enum TransferNavMode { online, offline }
 
 class TransferArgs {
-  const TransferArgs(this.requestId, {this.mode = TransferMode.online});
+  const TransferArgs(this.requestId, {this.mode = TransferNavMode.online, this.toUser});
   final String requestId;
-  final TransferMode mode;
+  final TransferNavMode mode;
+
+  /// Destinatário do repasse (quando já escolhido).
+  final String? toUser;
 }
 
 /// Comprovativo do técnico (T4/T4m): em nome próprio ou de um solicitante.
