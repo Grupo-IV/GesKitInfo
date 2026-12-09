@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'app.dart';
+import 'core/di/register_mocks.dart';
+import 'state/app_state.dart';
 
-/// Ponto de entrada. A injecção de dependências (repositórios e serviços
-/// simulados) é configurada aqui à medida que as camadas forem adicionadas.
+/// Ponto de entrada. Configura a injecção de dependências com as
+/// implementações **simuladas** (Etapa 2) e arranca a aplicação.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GesKitInfoApp());
+  final state = AppState();
+  registerMocks(state);
+  runApp(GesKitInfoApp(state: state));
 }
