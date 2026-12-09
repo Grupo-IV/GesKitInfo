@@ -22,6 +22,10 @@ import '../../features/requests/presentation/screens/detalhe_pedido_screen.dart'
 import '../../features/requests/presentation/screens/meus_pedidos_screen.dart';
 import '../../features/return/presentation/screens/devolucao_registada_screen.dart';
 import '../../features/return/presentation/screens/devolver_screen.dart';
+import '../../features/help_routing/presentation/screens/ajuda_concluida_screen.dart';
+import '../../features/help_routing/presentation/screens/ajuda_recebida_screen.dart';
+import '../../features/help_routing/presentation/screens/entrega_em_nome_screen.dart';
+import '../../features/help_routing/presentation/screens/pedir_ajuda_screen.dart';
 import '../../features/scan/presentation/screens/scan_screen.dart';
 import '../../features/transfer/presentation/screens/codigo_repasse_screen.dart';
 import '../../features/transfer/presentation/screens/confirmar_repasse_screen.dart';
@@ -107,6 +111,14 @@ class AppRouter {
         page = ConfirmarRepasseScreen(args: args as RequestArgs);
       case AppRoutes.repasseRecebido:
         page = RepasseRecebidoScreen(args: args as RequestArgs);
+      case AppRoutes.pedirAjuda:
+        page = PedirAjudaScreen(args: args as RequestArgs);
+      case AppRoutes.ajudaRecebida:
+        page = AjudaRecebidaScreen(args: args as RequestArgs);
+      case AppRoutes.entregaEmNome:
+        page = EntregaEmNomeScreen(args: args as HelpDeliveryArgs);
+      case AppRoutes.ajudaConcluida:
+        page = AjudaConcluidaScreen(args: args as HelpDeliveryArgs);
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }
