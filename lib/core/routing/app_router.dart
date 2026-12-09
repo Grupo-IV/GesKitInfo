@@ -4,6 +4,10 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/registo_screen.dart';
 import '../../features/common/placeholder_screen.dart';
 import '../../features/home/presentation/screens/inicio_solicitante_screen.dart';
+import '../../features/home/presentation/screens/inicio_tecnico_screen.dart';
+import '../../features/technician_order/presentation/screens/comprovativo_screen.dart';
+import '../../features/technician_order/presentation/screens/compor_pedido_screen.dart';
+import '../../features/technician_order/presentation/screens/pedido_registado_screen.dart';
 import '../../features/pickup/presentation/screens/confirmar_levantamento_screen.dart';
 import '../../features/pickup/presentation/screens/detalhe_equipamento_screen.dart';
 import '../../features/pickup/presentation/screens/levantamento_concluido_screen.dart';
@@ -40,6 +44,14 @@ class AppRouter {
         page = const PerfilScreen();
       case AppRoutes.inicioSolicitante:
         page = const InicioSolicitanteScreen();
+      case AppRoutes.inicioTecnico:
+        page = const InicioTecnicoScreen();
+      case AppRoutes.comporPedido:
+        page = const ComporPedidoScreen();
+      case AppRoutes.pedidoRegistado:
+        page = PedidoRegistadoScreen(args: args as RequestArgs);
+      case AppRoutes.comprovativo:
+        page = ComprovativoScreen(args: args as ComprovativoArgs);
       case AppRoutes.scan:
         page = ScanScreen(args: args as ScanArgs);
       case AppRoutes.confirmarLevantamento:
