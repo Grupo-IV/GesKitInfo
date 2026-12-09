@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/routing/route_args.dart';
 import '../../core/widgets/gk_bottom_nav.dart';
-import '../common/placeholder_screen.dart';
 import '../home/presentation/screens/inicio_solicitante_screen.dart';
 import '../profile/presentation/screens/perfil_screen.dart';
+import '../reminders/presentation/screens/lembretes_screen.dart';
 import '../requests/presentation/screens/meus_pedidos_screen.dart';
 import 'gk_shell.dart';
 
@@ -30,7 +30,7 @@ class SolicitanteShell extends StatelessWidget {
       pages: const [
         InicioSolicitanteScreen(),
         MeusPedidosScreen(inShell: true),
-        PlaceholderScreen(title: 'Alertas', inShell: true, showBack: false),
+        LembretesScreen(inShell: true),
         PerfilScreen(inShell: true),
       ],
     );
