@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/widgets/gk_bottom_nav.dart';
 import '../common/placeholder_screen.dart';
+import '../profile/presentation/screens/perfil_screen.dart';
 import 'gk_shell.dart';
 
 /// Shell do perfil Técnico DTI: Início · Pedidos · [FAB novo pedido] · Locais · Perfil.
@@ -24,7 +25,7 @@ class TecnicoShell extends StatelessWidget {
         PlaceholderScreen(title: 'Início', subtitle: 'Técnico DTI', inShell: true, showBack: false),
         PlaceholderScreen(title: 'Meus pedidos', subtitle: 'Técnico DTI', inShell: true, showBack: false),
         PlaceholderScreen(title: 'Locais', inShell: true, showBack: false),
-        PlaceholderScreen(title: 'Perfil', subtitle: 'Técnico DTI', inShell: true, showBack: false),
+        PerfilScreen(inShell: true),
       ],
     );
   }
