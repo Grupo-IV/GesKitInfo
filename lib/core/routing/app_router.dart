@@ -3,6 +3,8 @@ import '../../features/auth/presentation/screens/google_credential_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/registo_screen.dart';
 import '../../features/common/placeholder_screen.dart';
+import '../../features/errors/presentation/screens/erros_screen.dart';
+import '../../features/reminders/presentation/screens/lembretes_screen.dart';
 import '../../features/home/presentation/screens/inicio_solicitante_screen.dart';
 import '../../features/home/presentation/screens/inicio_tecnico_screen.dart';
 import '../../features/technician_order/presentation/screens/comprovativo_screen.dart';
@@ -119,6 +121,10 @@ class AppRouter {
         page = EntregaEmNomeScreen(args: args as HelpDeliveryArgs);
       case AppRoutes.ajudaConcluida:
         page = AjudaConcluidaScreen(args: args as HelpDeliveryArgs);
+      case AppRoutes.lembretes:
+        page = const LembretesScreen();
+      case AppRoutes.erros:
+        page = const ErrosScreen();
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }
