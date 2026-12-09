@@ -12,6 +12,9 @@ import '../../features/pickup/presentation/screens/confirmar_levantamento_screen
 import '../../features/pickup/presentation/screens/detalhe_equipamento_screen.dart';
 import '../../features/pickup/presentation/screens/levantamento_concluido_screen.dart';
 import '../../features/pickup/presentation/screens/relatar_problema_screen.dart';
+import '../../features/locations/presentation/screens/detalhe_local_screen.dart';
+import '../../features/locations/presentation/screens/lista_locais_screen.dart';
+import '../../features/locations/presentation/screens/registar_local_screen.dart';
 import '../../features/profile/presentation/screens/perfil_screen.dart';
 import '../../features/reception/presentation/screens/conferir_devolucao_screen.dart';
 import '../../features/reception/presentation/screens/recepcao_concluida_screen.dart';
@@ -68,6 +71,12 @@ class AppRouter {
         page = RelatarProblemaScreen(args: args as ProblemArgs);
       case AppRoutes.levantamentoConcluido:
         page = LevantamentoConcluidoScreen(args: args as RequestArgs);
+      case AppRoutes.locais:
+        page = const ListaLocaisScreen();
+      case AppRoutes.detalheLocal:
+        page = DetalheLocalScreen(args: args as LocationArgs);
+      case AppRoutes.registarLocal:
+        page = const RegistarLocalScreen();
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }
