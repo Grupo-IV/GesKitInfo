@@ -23,6 +23,12 @@ import '../../features/requests/presentation/screens/meus_pedidos_screen.dart';
 import '../../features/return/presentation/screens/devolucao_registada_screen.dart';
 import '../../features/return/presentation/screens/devolver_screen.dart';
 import '../../features/scan/presentation/screens/scan_screen.dart';
+import '../../features/transfer/presentation/screens/codigo_repasse_screen.dart';
+import '../../features/transfer/presentation/screens/confirmar_repasse_screen.dart';
+import '../../features/transfer/presentation/screens/repassar_screen.dart';
+import '../../features/transfer/presentation/screens/repasse_concluido_screen.dart';
+import '../../features/transfer/presentation/screens/repasse_recebido_screen.dart';
+import '../../features/transfer/presentation/screens/wifi_direct_screen.dart';
 import '../../features/shell/solicitante_shell.dart';
 import '../../features/shell/tecnico_shell.dart';
 import 'app_routes.dart';
@@ -89,6 +95,18 @@ class AppRouter {
         page = DetalheLocalScreen(args: args as LocationArgs);
       case AppRoutes.registarLocal:
         page = const RegistarLocalScreen();
+      case AppRoutes.repassar:
+        page = RepassarScreen(args: args as RequestArgs);
+      case AppRoutes.wifiDirect:
+        page = WifiDirectScreen(args: args as TransferArgs);
+      case AppRoutes.codigoRepasse:
+        page = CodigoRepasseScreen(args: args as TransferArgs);
+      case AppRoutes.repasseConcluido:
+        page = RepasseConcluidoScreen(args: args as RequestArgs);
+      case AppRoutes.confirmarRepasse:
+        page = ConfirmarRepasseScreen(args: args as RequestArgs);
+      case AppRoutes.repasseRecebido:
+        page = RepasseRecebidoScreen(args: args as RequestArgs);
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }
