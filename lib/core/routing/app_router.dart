@@ -13,6 +13,8 @@ import '../../features/pickup/presentation/screens/detalhe_equipamento_screen.da
 import '../../features/pickup/presentation/screens/levantamento_concluido_screen.dart';
 import '../../features/pickup/presentation/screens/relatar_problema_screen.dart';
 import '../../features/profile/presentation/screens/perfil_screen.dart';
+import '../../features/reception/presentation/screens/conferir_devolucao_screen.dart';
+import '../../features/reception/presentation/screens/recepcao_concluida_screen.dart';
 import '../../features/scan/presentation/screens/scan_screen.dart';
 import '../../features/shell/solicitante_shell.dart';
 import '../../features/shell/tecnico_shell.dart';
@@ -52,6 +54,10 @@ class AppRouter {
         page = PedidoRegistadoScreen(args: args as RequestArgs);
       case AppRoutes.comprovativo:
         page = ComprovativoScreen(args: args as ComprovativoArgs);
+      case AppRoutes.conferirDevolucao:
+        page = ConferirDevolucaoScreen(args: args as RequestArgs);
+      case AppRoutes.recepcaoConcluida:
+        page = RecepcaoConcluidaScreen(args: args as RequestArgs);
       case AppRoutes.scan:
         page = ScanScreen(args: args as ScanArgs);
       case AppRoutes.confirmarLevantamento:
