@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/widgets/gk_bottom_nav.dart';
 import '../common/placeholder_screen.dart';
+import '../home/presentation/screens/inicio_tecnico_screen.dart';
 import '../profile/presentation/screens/perfil_screen.dart';
 import 'gk_shell.dart';
 
@@ -22,7 +23,7 @@ class TecnicoShell extends StatelessWidget {
         GkNavItem(icon: Icons.person_outline_rounded, label: 'Perfil'),
       ],
       pages: const [
-        PlaceholderScreen(title: 'Início', subtitle: 'Técnico DTI', inShell: true, showBack: false),
+        InicioTecnicoScreen(),
         PlaceholderScreen(title: 'Meus pedidos', subtitle: 'Técnico DTI', inShell: true, showBack: false),
         PlaceholderScreen(title: 'Locais', inShell: true, showBack: false),
         PerfilScreen(inShell: true),
