@@ -5,6 +5,7 @@ import '../../core/widgets/gk_bottom_nav.dart';
 import '../common/placeholder_screen.dart';
 import '../home/presentation/screens/inicio_solicitante_screen.dart';
 import '../profile/presentation/screens/perfil_screen.dart';
+import '../requests/presentation/screens/meus_pedidos_screen.dart';
 import 'gk_shell.dart';
 
 /// Shell do perfil Solicitante: Início · Pedidos · [FAB leitura] · Alertas · Perfil.
@@ -28,7 +29,7 @@ class SolicitanteShell extends StatelessWidget {
       ],
       pages: const [
         InicioSolicitanteScreen(),
-        PlaceholderScreen(title: 'Meus pedidos', inShell: true, showBack: false),
+        MeusPedidosScreen(inShell: true),
         PlaceholderScreen(title: 'Alertas', inShell: true, showBack: false),
         PerfilScreen(inShell: true),
       ],
