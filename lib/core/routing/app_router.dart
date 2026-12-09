@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../features/auth/presentation/screens/google_credential_screen.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/registo_screen.dart';
 import '../../features/common/placeholder_screen.dart';
+import '../../features/profile/presentation/screens/perfil_screen.dart';
 import '../../features/shell/solicitante_shell.dart';
 import '../../features/shell/tecnico_shell.dart';
 import 'app_routes.dart';
@@ -19,7 +23,13 @@ class AppRouter {
       case AppRoutes.tecnicoShell:
         page = const TecnicoShell();
       case AppRoutes.login:
-        page = const PlaceholderScreen(title: 'Entrar', subtitle: 'GesKitInfo (F2)', showBack: false);
+        page = const LoginScreen();
+      case AppRoutes.registo:
+        page = const RegistoScreen();
+      case AppRoutes.google:
+        page = const GoogleCredentialScreen();
+      case AppRoutes.perfil:
+        page = const PerfilScreen();
       default:
         page = PlaceholderScreen(title: _titleFor(name));
     }
