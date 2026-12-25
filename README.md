@@ -1,7 +1,7 @@
 # GesKitInfo
 
 Gestão de Empréstimo de Equipamentos Informáticos — DTI/ISPTEC.
-Aplicação móvel Android (Flutter/Dart). **Etapa 2: Implementação da GUI.**
+Aplicação móvel Android nativa em **Kotlin + Jetpack Compose**. **Etapa 2: Implementação da GUI.**
 
 > Projecto de Aplicações Móveis · Engenharia Informática · ISPTEC · Grupo 4.
 
@@ -10,18 +10,33 @@ servidor, GPS, QR, Wi-Fi Direct e notificações reais ficam para as Etapas 3–
 
 ## Documentação
 
-- [docs/mapa-de-telas.md](docs/mapa-de-telas.md) — checklist tela ↔ rota ↔ ficheiro Dart.
+- [docs/guia-do-projeto.md](docs/guia-do-projeto.md) — **comece por aqui**: arquitectura, navegação e todos os fluxos explicados.
+- [docs/mapa-de-telas.md](docs/mapa-de-telas.md) — checklist tela ↔ rota ↔ ficheiro Kotlin.
 - [docs/decisoes-de-implementacao.md](docs/decisoes-de-implementacao.md) — opções de desenho/implementação.
 - [docs/divisao-de-tarefas.md](docs/divisao-de-tarefas.md) — divisão por funcionalidade e branches.
 
 ## Como correr
 
+Requisitos: Android Studio (ou JDK 17+ e Android SDK 36) e um emulador Android API 29+.
+
 ```bash
-flutter pub get
-flutter run       # emulador Android (API 29+)
-flutter analyze
-flutter test
+cd android
+./gradlew assembleDebug          # gera app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug           # instala no emulador/dispositivo ligado
+./gradlew testDebugUnitTest      # testes das regras de negócio (repositórios mock)
 ```
 
-Mais instruções (contas de demonstração, painel de simulação, estrutura) serão acrescentadas
-ao concluir a GUI.
+No Android Studio: **File → Open → `android/`** e correr a configuração `app`.
+
+## Contas de demonstração
+
+Palavra-passe **1234** (ou "Entrar como…" no ecrã de login):
+
+| Conta | Perfil | Para demonstrar |
+|---|---|---|
+| `ana.ramos@isptec.co.ao` | Solicitante | Levantamento, pedidos, devolução, repasse, pedir ajuda |
+| `manuel.lopes@isptec.co.ao` | Técnico DTI | Compor/registar pedido, recepção, locais |
+| `carlos.silva@isptec.co.ao` | Solicitante / Ajudador | **Painel do Ajudador** (tem um pedido de ajuda da Mariana por aceitar) e receber repasses |
+
+O **Painel de simulação** (Perfil) muda o local detectado, liga/desliga a rede, força uma
+sessão expirada e repõe os dados de origem.
