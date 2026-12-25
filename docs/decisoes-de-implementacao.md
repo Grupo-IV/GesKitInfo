@@ -3,26 +3,35 @@
 Registo das decisões de desenho e de implementação adoptadas pelo Grupo 4. Serve de
 base para o relatório da Etapa 2 (Apresentação da GUI, 08/12/2026).
 
-## D1 · Tecnologia: Flutter/Dart
+## D1 · Tecnologia: Kotlin + Jetpack Compose
 
-O enunciado indica Java/Kotlin, mas o docente autorizou o grupo a escolher a tecnologia.
-O grupo escolheu **Flutter (Dart 3)** por permitir converter o protótipo de alta fidelidade
-com precisão, manter uma arquitectura modular e correr no emulador Android nativo exigido.
+A GUI é Android **nativa**, em **Kotlin** com **Jetpack Compose** (toolkit declarativo oficial
+do Android), em linha com o enunciado (Java/Kotlin). A primeira versão da GUI foi feita em
+Flutter/Dart e foi migrada para Kotlin/Compose mantendo a mesma arquitectura, telas, fluxos,
+tema, dados simulados e regras de negócio (o histórico Flutter fica no Git).
 
 - **Visual manda o protótipo**; **regra de negócio manda o enunciado.** Quando divergem,
   regista-se aqui a decisão.
 - Alvo: **Android** (emulador Pixel, API 29+). Package `ao.isptec.geskitinfo`, nome visível **GesKitInfo**.
+- Projecto Gradle em `android/` (AGP 9, Kotlin 2.3, Compose BOM 2026.04, `minSdk` 29).
 
-## D2 · Apenas o SDK do Flutter (sem bibliotecas de terceiros)
+## D2 · Só bibliotecas oficiais Android/Jetpack (sem bibliotecas de terceiros)
 
-O enunciado exige aprovação do docente para bibliotecas de terceiros. Para não depender disso:
+O enunciado exige aprovação do docente para bibliotecas de terceiros. Usam-se apenas as
+bibliotecas oficiais da plataforma (AndroidX/Jetpack: Compose UI, Foundation, Material 3,
+Material Icons, Activity Compose, Core KTX):
 
-- **Navegação:** `Navigator` + `onGenerateRoute` com rotas nomeadas e argumentos tipados (sem `go_router`).
-- **Estado:** `ChangeNotifier` + `InheritedNotifier`/`ListenableBuilder` (sem `provider`/`riverpod`/`bloc`).
-- **Ícones:** `Icons` do Material (variantes *outlined/rounded*), escolhendo o mais próximo de cada ícone do protótipo.
-- **Logo "Ciclo" e QR:** desenhados com `CustomPainter` (sem `flutter_svg`/`qr_flutter`).
-- Removida a dependência `cupertino_icons` que o `flutter create` adiciona por omissão, para
-  cumprir o critério "só o SDK do Flutter e os assets de fontes".
+- **Navegação:** navegador próprio (`core/navigation/Navigator.kt`) — pilha observável de
+  rotas **tipadas** (`AppRoute`), com resultado ao voltar (`pushForResult`), `replace`,
+  `backToShell` e estado `rememberSaveable` preservado por tela. Equivale ao `Navigator` +
+  `onGenerateRoute` da versão anterior.
+- **Estado:** `AppState` com `mutableStateOf` (observável pelo Compose) fornecido por
+  `CompositionLocal` (equivalente ao `AppScope`); carregamentos com `rememberLoad`
+  (equivalente ao `FutureBuilder`), com estado de erro em vez de `null!`.
+- **Injecção de dependências:** `ServiceLocator` simples (`core/di`), sem Hilt/Koin.
+- **Ícones:** Material Icons (variantes *outlined/rounded*), o mais próximo de cada ícone do protótipo.
+- **Logo "Ciclo" e QR:** desenhados com `Canvas` do Compose (sem SVG nem biblioteca de QR).
+- **Fontes:** Plus Jakarta Sans, Inter (variável) e JetBrains Mono em `res/font` (licença OFL em `docs/licencas/`).
 
 ## D3 · Etapa 2 é só GUI — rede e hardware simulados
 
@@ -36,7 +45,7 @@ implementação dos repositórios/serviços, não as telas.
 Os materiais de design (protótipo HTML, capturas Stitch e enunciado) residem em
 `C:\Users\hp i7\Documents\EINF_4_ano\APLM\prototipo-GesKitInfo` e **não são versionados**
 neste repositório (são pesados e externos ao código). O `docs/mapa-de-telas.md` serve de
-ponte entre cada tela do protótipo e o ficheiro Dart correspondente.
+ponte entre cada tela do protótipo e o ficheiro Kotlin correspondente.
 
 ## D5 · "Agora" simulado e fixo
 
@@ -49,3 +58,45 @@ determinística e independente da data real do dispositivo.
 As variantes (`S7-0119`, `S8-0121`, `T5-0119`, etc.) não são telas duplicadas. São a mesma
 tela alimentada por dados diferentes, com o id do pedido/equipamento passado como argumento
 de rota. Isto mantém a modularidade e reduz a duplicação.
+
+## D7 · Correcções feitas na migração para Kotlin/Compose
+
+Erros encontrados nas telas da versão anterior e corrigidos:
+
+- **Barra de navegação**: o botão central usava margem negativa (asserção em modo debug).
+- **Telas de sucesso** ("Concluir", "Voltar ao início") empilhavam um segundo shell por cima do
+  primeiro; agora voltam ao shell existente.
+- **Rodapés tapados**: em "Locais" (no shell do técnico) o botão "Registar local" ficava por
+  baixo da barra flutuante.
+- **Leitura de código** validava pouco: era possível "levantar" outra vez um pedido já
+  levantado, levantar o pedido de outra pessoa, receber um pedido já devolvido e confirmar um
+  repasse inexistente. Agora cada caso mostra a mensagem certa e não altera os dados.
+- **T3 · Pedido registado**: "Adicionar mais equipamentos" perdia a composição (a tela T2 tinha
+  sido substituída); "Comprovativo" e "Levantar em nome próprio" não registavam o levantamento.
+  Agora T2 mantém os itens, actualiza o mesmo pedido e o levantamento fica registado.
+- **T2 · Compor pedido**: o solicitante estava fixo ("Ana Ramos"); passa a ser escolhido.
+- **T1 · Início do técnico** só mostrava os pedidos em nome do próprio técnico; mostra os
+  pedidos registados por ele no balcão.
+- **S7 · Detalhe do pedido**: o técnico com pedido em nome próprio (#0121) não podia devolver/
+  repassar; quem recebe um repasse também não. Agora as acções dependem de quem é o responsável.
+- **X1 · Lembretes** mostravam lembretes de pedidos de outras pessoas e já devolvidos e
+  ignoravam a regra "fora do ISPTEC só ATRASADA". Corrigido; o lembrete F4 ao chegar ao DTI é
+  agora mostrado como notificação simulada.
+- **Repasse**: o código passa a ser de uso único, pode ser cancelado, e o modo online exige ligação.
+- **Perfil**: o ID de sessão era fixo (`#89A4-VALID`); agora é o da sessão real.
+- **Registo (A2)**: passa a exigir email do domínio `@isptec.co.ao`, como a própria tela indica.
+- Telas que usavam `MockSeed` directamente passam a usar repositórios (`UserRepository`).
+
+## D8 · Tela do Ajudador (R0) e aceitação da ajuda
+
+O fluxo de ajuda não tinha uma tela para quem **recebe** o pedido. Foi criada a
+**R0 · Painel do Ajudador** (`features/help_routing/PainelAjudadorScreen.kt`):
+
+- lista os pedidos de ajuda recebidos pelo utilizador, em "Por aceitar", "Em curso" e "Histórico";
+- o Ajudador **aceita** ou **recusa** (com confirmação); ao aceitar segue para R2 → R3 → R4;
+- acessível por "Ajudar" no Início do solicitante (com contador), por um cartão de aviso e pelo Perfil.
+
+A delegação passa a nascer **PENDENTE** (aguarda aceitação) em vez de logo aceite. Uma recusa
+liberta o lugar de Ajudador (regra "máx. 1 Ajudador activo por pedido"). Para a demonstração
+num só dispositivo, R1 tem "Simular: Ajudador aceitou"; com duas contas, entra-se como
+**Carlos Silva**, que já tem um pedido de ajuda da Mariana (#0120) por aceitar.
