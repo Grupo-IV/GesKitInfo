@@ -70,6 +70,7 @@ interface RequestRepository {
 
     /** Relata um problema num equipamento do pedido. */
     suspend fun reportProblem(id: String, report: ProblemReport): GkResult<LoanRequest>
+    suspend fun cancel (id: String ): GkResult<LoanRequest>
 }
 
 /** Locais do ISPTEC (F8). */
