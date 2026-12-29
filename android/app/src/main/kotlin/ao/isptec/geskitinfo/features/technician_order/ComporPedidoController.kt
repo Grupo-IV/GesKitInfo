@@ -1,0 +1,58 @@
+package ao.isptec.geskitinfo.features.technician_order
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import ao.isptec.geskitinfo.core.utils.GkResult
+import ao.isptec.geskitinfo.data.models.Equipment
+import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
+
+/**
+ * Estado da composição de um pedido (T2): os equipamentos lidos pelo técnico,
+ * o solicitante escolhido e — depois de registar — o pedido ainda por levantar
+ * (para "Adicionar mais equipamentos" a partir do T3 sem criar outro pedido).
+ */
+class ComporPedidoController(private val equipments: EquipmentRepository) {
+    val items = mutableStateListOf<Equipment>()
+    var solicitanteName by mutableStateOf<String?>(null)
+
+    /** Pedido já registado e ainda não levantado (T3 → T2). */
+    var pendingRequestId by mutableStateOf<String?>(null)
+
+    /** Código devolvido pela leitura (C1c), a processar quando a tela voltar. */
+    var scannedCode by mutableStateOf<String?>(null)
+
+    val isEmpty: Boolean get() = items.isEmpty()
+    val codes: List<String> get() = items.map { it.code }
+
+    /** Adiciona por código (lido ou introduzido). Devolve a mensagem de erro, se houver. */
+    suspend fun addByCode(code: String): String? {
+        if (items.any { it.code.equals(code.trim(), ignoreCase = true) }) return "Equipamento ${code.trim().uppercase()} já adicionado."
+        return when (val res = equipments.byCode(code)) {
+            is GkResult.Ok -> {
+                items.add(res.value)
+                null
+            }
+            is GkResult.Err -> res.message
+        }
+    }
+
+    fun remove(code: String) {
+        items.removeAll { it.code == code }
+    }
+
+    /** Resumo legível a partir dos itens (ex.: "Projector + Portátil" ou "Projector + Portátil +1"). */
+    val summary: String
+        get() {
+            if (items.isEmpty()) return "Pedido sem equipamentos"
+            val names = items.map { it.name.substringBefore(' ') }
+            return if (names.size <= 2) names.joinToString(" + ") else names.take(2).joinToString(" + ") + " +${names.size - 2}"
+        }
+
+    /** Próximo código de demonstração ainda não lido (para "Simular leitura"). */
+    fun nextDemoCode(): String {
+        val demo = listOf("EQ-0412", "EQ-0188", "EQ-0350", "EQ-0233", "EQ-0301", "EQ-0305", "EQ-0307")
+        return demo.firstOrNull { c -> items.none { it.code == c } } ?: demo.first()
+    }
+}
