@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ao.isptec.geskitinfo.core.utils.GkResult
 import ao.isptec.geskitinfo.data.models.Equipment
+import ao.isptec.geskitinfo.data.models.LoanRequest
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 
 /**
@@ -17,7 +18,7 @@ class ComporPedidoController(private val equipments: EquipmentRepository) {
     val items = mutableStateListOf<Equipment>()
     var solicitanteName by mutableStateOf<String?>(null)
 
-    /** Pedido já registado e ainda não levantado (T3 → T2). */
+    /** Pedido já registado e ainda não levantado, a ser alterado (T3 → T2 ou S7 → T2). */
     var pendingRequestId by mutableStateOf<String?>(null)
 
     /** Código devolvido pela leitura (C1c), a processar quando a tela voltar. */
@@ -25,6 +26,14 @@ class ComporPedidoController(private val equipments: EquipmentRepository) {
 
     val isEmpty: Boolean get() = items.isEmpty()
     val codes: List<String> get() = items.map { it.code }
+
+    /** Carrega um pedido existente, ainda por levantar, para o editar (S7 → T2). */
+    fun startEditing(request: LoanRequest, equipments: List<Equipment>) {
+        items.clear()
+        items.addAll(equipments)
+        solicitanteName = request.requesterName
+        pendingRequestId = request.id
+    }
 
     /** Adiciona por código (lido ou introduzido). Devolve a mensagem de erro, se houver. */
     suspend fun addByCode(code: String): String? {

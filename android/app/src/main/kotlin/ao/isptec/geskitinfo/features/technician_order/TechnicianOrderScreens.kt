@@ -57,14 +57,18 @@ import ao.isptec.geskitinfo.data.models.LoanRequest
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 import ao.isptec.geskitinfo.data.repositories.RequestRepository
 import ao.isptec.geskitinfo.data.repositories.UserRepository
+import ao.isptec.geskitinfo.features.common.equipmentsOf
 import ao.isptec.geskitinfo.features.common.vector
 import ao.isptec.geskitinfo.services.LocalMessenger
 import ao.isptec.geskitinfo.state.LocalAppState
 import kotlinx.coroutines.launch
 
-/** T2 / T2b · Compor pedido (F3). */
+/**
+ * T2 / T2b · Compor pedido (F3). Com [requestId], abre um pedido já registado
+ * e ainda por levantar para o editar (S7 → T2).
+ */
 @Composable
-fun ComporPedidoScreen() {
+fun ComporPedidoScreen(requestId: String? = null) {
     val nav = LocalNavigator.current
     val state = LocalAppState.current
     val messenger = LocalMessenger.current
@@ -73,6 +77,17 @@ fun ComporPedidoScreen() {
     val c = rememberRetained("compor") { ComporPedidoController(sl<EquipmentRepository>()) }
     var busy by remember { mutableStateOf(false) }
     val solicitantes by rememberLoad(state.displayName) { sl<UserRepository>().colleagues(exceptName = state.displayName) }
+    // Só da primeira vez: ao voltar da leitura (C1c) mantêm-se as alterações por gravar.
+    val editing by rememberLoad(requestId) {
+        if (requestId != null && c.pendingRequestId == null) {
+            val r = requests.byId(requestId).getOrThrow()
+            check(r.isActive && !r.pickedUp) { "O levantamento do pedido ${r.code} já foi confirmado; o pedido não pode ser alterado." }
+            c.startEditing(r, equipmentsOf(r))
+        }
+    }
+    val editingId = c.pendingRequestId ?: requestId
+    val list = solicitantes.readyValue.orEmpty()
+    val who = list.firstOrNull { it.name == c.solicitanteName } ?: if (editingId == null && c.solicitanteName == null) list.firstOrNull() else null
 
     // Processa o código devolvido pela leitura (C1c) quando a tela volta a ser mostrada.
     LaunchedEffect(c.scannedCode) {
@@ -90,7 +105,7 @@ fun ComporPedidoScreen() {
             val pending = c.pendingRequestId
             if (ownName) {
                 val id = if (pending != null) {
-                    requests.updateEquipment(pending, c.codes, c.summary)
+                    requests.updateEquipment(pending, c.codes, c.summary).getOrThrow()
                     requests.takeOverOwnName(pending, state.displayName, state.department).getOrThrow().id
                 } else {
                     val r = requests.registerNew(state.displayName, state.department, state.displayName, c.codes, c.summary, ownName = true)
@@ -102,11 +117,11 @@ fun ComporPedidoScreen() {
                 val id = if (pending != null) {
                     requests.updateEquipment(pending, c.codes, c.summary).getOrThrow().id
                 } else {
-                    val who = solicitantes.readyValue?.firstOrNull { it.name == c.solicitanteName }
-                        ?: solicitantes.readyValue?.firstOrNull()
+                    val requester = checkNotNull(who) { "Escolha o solicitante do pedido." }
+                    c.solicitanteName = requester.name
                     requests.registerNew(
-                        requesterName = who?.name ?: "Ana Ramos",
-                        requesterDepartment = who?.department ?: "DET — Engenharia Informática",
+                        requesterName = requester.name,
+                        requesterDepartment = requester.department,
                         technicianName = state.displayName,
                         equipmentCodes = c.codes,
                         summary = c.summary,
@@ -116,8 +131,8 @@ fun ComporPedidoScreen() {
                 nav.push(AppRoute.PedidoRegistado(id))
             }
           } catch (e: IllegalStateException) {
-            // Ex.: o solicitante confirmou entretanto — o pedido já não pode ser alterado.
-            c.pendingRequestId = null
+            // Ex.: o solicitante confirmou entretanto. Mantém-se o pedido em edição:
+            // esquecê-lo faria a tentativa seguinte criar um pedido duplicado.
             messenger.show(e.message ?: "Não foi possível registar o pedido.")
           }
             busy = false
@@ -125,62 +140,64 @@ fun ComporPedidoScreen() {
     }
 
     GkScreenScaffold(
-        header = { GkHeader("Compor pedido", if (c.pendingRequestId != null) "A alterar o pedido #${c.pendingRequestId}" else "Registo de levantamento (F3)") },
+        header = { GkHeader("Compor pedido", if (editingId != null) "A alterar o pedido #$editingId" else "Registo de levantamento (F3)") },
         scrollable = false,
         footer = {
             GkButton(
-                if (busy) "A registar…" else if (c.pendingRequestId != null) "Actualizar pedido #${c.pendingRequestId}" else "Registar levantamento",
-                onClick = if (busy || c.isEmpty) null else ({ register(ownName = false) }),
+                if (busy) "A registar…" else if (editingId != null) "Actualizar pedido #$editingId" else "Registar levantamento",
+                onClick = if (busy || c.isEmpty || (editingId == null && who == null)) null else ({ register(ownName = false) }),
             )
             GkButton("Levantar em nome próprio", variant = GkButtonVariant.NEUTRAL, onClick = if (busy || c.isEmpty) null else ({ register(ownName = true) }))
         },
     ) {
-        GkBanner(tone = GkBannerTone.INFO, message = "Leia o código de cada equipamento pedido pelo solicitante. Pode adicionar, remover ou ver detalhes.")
-        Spacer(Modifier.height(14.dp))
-        val list = solicitantes.readyValue.orEmpty()
-        GkDropdown(
-            label = "Solicitante",
-            items = list,
-            value = list.firstOrNull { it.name == c.solicitanteName } ?: list.firstOrNull(),
-            onSelect = { c.solicitanteName = it.name },
-            icon = Icons.Outlined.Person,
-            itemLabel = { "${it.name} • ${it.department}" },
-            enabled = c.pendingRequestId == null && !busy,
-        )
-        Spacer(Modifier.height(12.dp))
-        GkButton(
-            "+ Ler equipamento",
-            icon = Icons.Rounded.QrCodeScanner,
-            variant = GkButtonVariant.ACCENT,
-            onClick = if (busy) null else ({
-                nav.pushForResult<String>(AppRoute.Scan(ScanMode.EQUIPAMENTO, demoCode = c.nextDemoCode())) { c.scannedCode = it }
-            }),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("Equipamentos (${c.items.size})", style = AppType.h2.copy(fontSize = 16.sp))
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (c.isEmpty) {
-                GkEmptyState("Sem equipamentos", message = "Leia o primeiro código para começar a compor o pedido.", icon = Icons.Outlined.Inventory2)
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(c.items.toList(), key = { it.code }) { eq ->
-                        GkEquipmentTile(
-                            name = eq.name,
-                            code = eq.code,
-                            icon = eq.icon.vector,
-                            subtitle = eq.category,
-                            trailing = {
-                                Row {
-                                    IconButton(onClick = { nav.push(AppRoute.DetalheEquipamento(EquipmentArgs(eq.code, consulta = true))) }) {
-                                        Icon(Icons.Outlined.Info, contentDescription = "Detalhes", tint = AppColors.inkMuted)
+        LoadContent(editing) {
+            GkBanner(tone = GkBannerTone.INFO, message = "Leia o código de cada equipamento pedido pelo solicitante. Pode adicionar, remover ou ver detalhes.")
+            Spacer(Modifier.height(14.dp))
+            GkDropdown(
+                label = "Solicitante",
+                items = list,
+                value = who,
+                hint = c.solicitanteName,
+                onSelect = { c.solicitanteName = it.name },
+                icon = Icons.Outlined.Person,
+                itemLabel = { "${it.name} • ${it.department}" },
+                enabled = editingId == null && !busy,
+            )
+            Spacer(Modifier.height(12.dp))
+            GkButton(
+                "+ Ler equipamento",
+                icon = Icons.Rounded.QrCodeScanner,
+                variant = GkButtonVariant.ACCENT,
+                onClick = if (busy) null else ({
+                    nav.pushForResult<String>(AppRoute.Scan(ScanMode.EQUIPAMENTO, demoCode = c.nextDemoCode())) { c.scannedCode = it }
+                }),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text("Equipamentos (${c.items.size})", style = AppType.h2.copy(fontSize = 16.sp))
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (c.isEmpty) {
+                    GkEmptyState("Sem equipamentos", message = "Leia o primeiro código para começar a compor o pedido.", icon = Icons.Outlined.Inventory2)
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(c.items.toList(), key = { it.code }) { eq ->
+                            GkEquipmentTile(
+                                name = eq.name,
+                                code = eq.code,
+                                icon = eq.icon.vector,
+                                subtitle = eq.category,
+                                trailing = {
+                                    Row {
+                                        IconButton(onClick = { nav.push(AppRoute.DetalheEquipamento(EquipmentArgs(eq.code, consulta = true))) }) {
+                                            Icon(Icons.Outlined.Info, contentDescription = "Detalhes", tint = AppColors.inkMuted)
+                                        }
+                                        IconButton(onClick = { c.remove(eq.code) }) {
+                                            Icon(Icons.Outlined.Delete, contentDescription = "Remover", tint = AppColors.danger)
+                                        }
                                     }
-                                    IconButton(onClick = { c.remove(eq.code) }) {
-                                        Icon(Icons.Outlined.Delete, contentDescription = "Remover", tint = AppColors.danger)
-                                    }
-                                }
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -281,6 +281,8 @@ Cada passo indica o **código da tela** (protótipo) e o ficheiro em `features/`
    - **"Simular: solicitante confirmou"** → **T4 · Comprovativo**;
    - **"Verificar estado"** → recarrega; se o solicitante já confirmou noutra conta, mostra "Ver comprovativo".
 5. "Concluir" → volta ao Início do técnico.
+6. **Editar mais tarde**: enquanto o pedido não for levantado, Início → pedido → **S7** →
+   "Editar pedido" reabre **T2** com os equipamentos do pedido (o solicitante não muda).
 
 **Lado do solicitante** (`scan/`, `pickup/`):
 
@@ -302,7 +304,8 @@ Cada passo indica o **código da tela** (protótipo) e o ficheiro em `features/`
 | Quem vê | Acções |
 |---|---|
 | Responsável actual (solicitante ou técnico em nome próprio) | Devolver · Repassar · Pedir ajuda / Ver pedido de ajuda |
-| Técnico, pedido de outra pessoa | Receber equipamento |
+| Técnico, pedido ainda por levantar | Editar pedido |
+| Técnico, pedido de outra pessoa já levantado | Receber equipamento |
 | Solicitante original de um pedido repassado | Só consulta (banner "a responsabilidade é agora de …") |
 | Pedido encerrado | Só consulta |
 

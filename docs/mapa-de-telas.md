@@ -69,9 +69,9 @@ Total de entradas no `GK_MAP`: **83** + 1 tela nova (**R0 · Painel do Ajudador*
 | ✓ | Código | Tela | Rota | Ficheiro Kotlin · Composable | Módulo |
 |---|---|---|---|---|---|
 | [ ] | `T1` | T1 · Início técnico DTI | `AppRoute.TecnicoShell` | `features/home/InicioTecnicoScreen.kt` · `InicioTecnicoScreen` | home |
-| [ ] | `T2` | T2 · Compor pedido (F3) | `AppRoute.ComporPedido` | `features/technician_order/TechnicianOrderScreens.kt` · `ComporPedidoScreen` | technician_order |
+| [ ] | `T2` | T2 · Compor pedido (F3) | `AppRoute.ComporPedido(requestId?)` | `features/technician_order/TechnicianOrderScreens.kt` · `ComporPedidoScreen` | technician_order |
 | [ ] | `C1c` | C1c · Ler equipamento | `AppRoute.Scan(EQUIPAMENTO)` | `features/scan/ScanScreen.kt` · `ScanScreen` | scan |
-| [ ] | `T2b` | T2 · Compor pedido (F3) — após leitura | `AppRoute.ComporPedido` | `features/technician_order/TechnicianOrderScreens.kt` · `ComporPedidoScreen` | technician_order |
+| [ ] | `T2b` | T2 · Compor pedido (F3) — após leitura | `AppRoute.ComporPedido(requestId?)` | `features/technician_order/TechnicianOrderScreens.kt` · `ComporPedidoScreen` | technician_order |
 | [ ] | `S3c-0412` | S3 · Detalhe EQ-0412 (consulta) | `AppRoute.DetalheEquipamento(consulta)` | `features/pickup/PickupScreens.kt` · `DetalheEquipamentoScreen` | technician_order |
 | [ ] | `S3c-0188` | S3 · Detalhe EQ-0188 (consulta) | `AppRoute.DetalheEquipamento(consulta)` | `features/pickup/PickupScreens.kt` · `DetalheEquipamentoScreen` | technician_order |
 | [ ] | `S3c-0350` | S3 · Detalhe EQ-0350 (consulta) | `AppRoute.DetalheEquipamento(consulta)` | `features/pickup/PickupScreens.kt` · `DetalheEquipamentoScreen` | technician_order |
