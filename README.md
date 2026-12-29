@@ -14,6 +14,8 @@ servidor, GPS, QR, Wi-Fi Direct e notificações reais ficam para as Etapas 3–
 - [docs/mapa-de-telas.md](docs/mapa-de-telas.md) — checklist tela ↔ rota ↔ ficheiro Kotlin.
 - [docs/decisoes-de-implementacao.md](docs/decisoes-de-implementacao.md) — opções de desenho/implementação.
 - [docs/divisao-de-tarefas.md](docs/divisao-de-tarefas.md) — divisão por funcionalidade e branches.
+- [servidor/README.md](servidor/README.md) — servidor central (Spring Boot): como executar e arquitectura.
+- [docs/api-servidor.md](docs/api-servidor.md) — contrato da API do servidor.
 
 ## Como correr
 

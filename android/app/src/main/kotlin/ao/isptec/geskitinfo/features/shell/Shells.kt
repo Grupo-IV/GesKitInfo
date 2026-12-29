@@ -107,7 +107,7 @@ fun TecnicoShell() {
         ),
         centerIcon = Icons.Rounded.Add,
         centerDescription = "Novo pedido",
-        onCenter = { nav.push(AppRoute.ComporPedido) },
+        onCenter = { nav.push(AppRoute.ComporPedido()) },
     ) { index, selectTab ->
         when (index) {
             0 -> InicioTecnicoScreen(selectTab)

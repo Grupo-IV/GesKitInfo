@@ -73,7 +73,7 @@ fun InicioTecnicoScreen(selectTab: (Int) -> Unit) {
         Text("Acções rápidas", style = AppType.h2.copy(fontSize = 16.sp))
         Spacer(Modifier.height(12.dp))
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickAction(Icons.Outlined.AddBox, "Registar pedido", { nav.push(AppRoute.ComporPedido) })
+            QuickAction(Icons.Outlined.AddBox, "Registar pedido", { nav.push(AppRoute.ComporPedido()) })
             QuickAction(Icons.Outlined.Inbox, "Receber", { nav.push(AppRoute.Scan(ScanMode.RECEBER)) })
             QuickAction(Icons.Outlined.Place, "Locais", { selectTab(ShellTab.TERCEIRO) })
         }

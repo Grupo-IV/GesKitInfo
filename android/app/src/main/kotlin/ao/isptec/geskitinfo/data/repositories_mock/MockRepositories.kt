@@ -222,6 +222,16 @@ class MockRequestRepository(private val db: MockDatabase) : RequestRepository {
         db.upsertRequest(updated)
         return GkResult.Ok(updated)
     }
+
+    override suspend fun cancel(id: String): GkResult<LoanRequest> {
+
+        serverDelay()
+        val r = db.requestById(id) ?: return GkResult.Err("Pedido $id não encontrado ")
+        if (r.pickedUp){return GkResult.Err("Pedido $id já foi levantado ")}
+        val novo = r.copy()
+        db.requests.remove(r.id,r)
+        return GkResult.Ok(novo)
+    }
 }
 
 class MockLocationRepository(private val db: MockDatabase) : LocationRepository {

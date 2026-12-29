@@ -7,10 +7,12 @@ import ao.isptec.geskitinfo.data.models.HelpStatus
 import ao.isptec.geskitinfo.data.models.RequestStatus
 import ao.isptec.geskitinfo.data.models.TransferMode
 import ao.isptec.geskitinfo.data.repositories_mock.MockAuthRepository
+import ao.isptec.geskitinfo.data.repositories_mock.MockEquipmentRepository
 import ao.isptec.geskitinfo.data.repositories_mock.MockHelpRepository
 import ao.isptec.geskitinfo.data.repositories_mock.MockRequestRepository
 import ao.isptec.geskitinfo.data.repositories_mock.MockTransferRepository
 import ao.isptec.geskitinfo.data.repositories_mock.mockServerDelayMs
+import ao.isptec.geskitinfo.features.technician_order.ComporPedidoController
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,5 +96,47 @@ class MockRepositoriesTest {
     fun `nao repassa com ajuda em curso`() = runBlocking {
         helps.delegate("0119", "Ana Ramos", "Carlos Silva")
         assertFalse(transfers.createTransfer("0119", "Mariana Lopes", TransferMode.OFFLINE, "DTI").isOk)
+    }
+
+    @Test
+    fun `editar pedido por levantar altera o mesmo pedido`() = runBlocking {
+        val r = requests.registerNew("Carlos Silva", "DET", "Manuel Lopes", listOf("EQ-0412", "EQ-0188"), "Projector + Portátil")
+        val total = db.requests.size
+        val c = ComporPedidoController(MockEquipmentRepository(db))
+        c.startEditing(r, r.equipmentCodes.map { db.equipmentByCode(it)!! })
+        assertEquals("Carlos Silva", c.solicitanteName)
+        assertEquals(r.id, c.pendingRequestId)
+
+        c.remove("EQ-0412")
+        assertEquals(null, c.addByCode("EQ-0350"))
+        assertTrue(requests.updateEquipment(r.id, c.codes, c.summary).isOk)
+
+        val saved = requests.byId(r.id).getOrThrow()
+        assertEquals(listOf("EQ-0188", "EQ-0350"), saved.equipmentCodes)
+        assertEquals("Carlos Silva", saved.requesterName)
+        assertEquals(total, db.requests.size)
+    }
+
+    @Test
+    fun `pedido levantado nao pode ser editado`() = runBlocking {
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        requests.confirmPickup(r.id)
+        assertFalse(requests.updateEquipment(r.id, listOf("EQ-0188"), "Portátil").isOk)
+        assertEquals(listOf("EQ-0412"), requests.byId(r.id).getOrThrow().equipmentCodes)
+    }
+
+    @Test
+    fun `pedido cancelado deixa de existir`() = runBlocking {
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        assertTrue(requests.cancel(r.id).isOk)
+        assertFalse(requests.byId(r.id).isOk)
+    }
+
+    @Test
+    fun `pedido levantado nao pode ser cancelado`() = runBlocking {
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        requests.confirmPickup(r.id)
+        assertFalse(requests.cancel(r.id).isOk)
+        assertTrue(requests.byId(r.id).isOk)
     }
 }

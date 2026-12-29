@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.AssignmentReturn
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Inventory2
@@ -231,6 +232,10 @@ private fun Acoes(r: LoanRequest, me: String, isTecnico: Boolean, helpActive: Bo
     val mine = r.isActive && r.responsible == me
     var any = false
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (isTecnico && r.isActive && !r.pickedUp) {
+            any = true
+            GkButton("Editar pedido", icon = Icons.Outlined.Edit, onClick = { nav.push(AppRoute.ComporPedido(r.id)) })
+        }
         if (isTecnico && r.isActive && !mine && r.pickedUp) {
             any = true
             GkButton("Receber equipamento", icon = Icons.Outlined.Inbox, onClick = { nav.push(AppRoute.ConferirDevolucao(r.id)) })
