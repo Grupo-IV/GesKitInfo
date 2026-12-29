@@ -59,7 +59,7 @@ fun RouteContent(route: AppRoute) {
         is AppRoute.RelatarProblema -> RelatarProblemaScreen(route.args)
         is AppRoute.LevantamentoConcluido -> LevantamentoConcluidoScreen(route.requestId)
 
-        AppRoute.ComporPedido -> ComporPedidoScreen()
+        is AppRoute.ComporPedido -> ComporPedidoScreen(route.requestId)
         is AppRoute.PedidoRegistado -> PedidoRegistadoScreen(route.requestId)
         is AppRoute.Comprovativo -> ComprovativoScreen(route.requestId, route.emNomeProprio)
 

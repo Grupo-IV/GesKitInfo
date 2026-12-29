@@ -142,11 +142,22 @@ fun ConfirmarLevantamentoScreen(requestId: String) {
     }
 
     if (askCancel) {
+        val r = (load as? ao.isptec.geskitinfo.core.ui.Load.Ready)?.value?.first
         AlertDialog(
+
             onDismissRequest = { askCancel = false },
             title = { Text("Cancelar levantamento?") },
-            text = { Text("Volta ao início sem confirmar. O pedido continua no DTI até ser levantado.") },
-            confirmButton = { TextButton(onClick = { askCancel = false; nav.pop() }) { Text("Cancelar levantamento", color = AppColors.danger) } },
+            text = { Text("pedido vai ser cancelado e isso não se pode desfazer") },
+            confirmButton = { TextButton(onClick = { askCancel=false
+                busy = true
+                scope.launch{
+                    repo.cancel(r?.id?:"").fold(
+                        ok = { nav.backToShell(state.shellRoute
+                        ) },
+                        err = { error = it },
+                    )
+                    busy = false
+                }}) { Text("Cancelar levantamento", color = AppColors.danger) } },
             dismissButton = { TextButton(onClick = { askCancel = false }) { Text("Voltar") } },
             containerColor = AppColors.surface,
         )

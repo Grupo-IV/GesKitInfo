@@ -35,7 +35,8 @@ sealed interface AppRoute {
     data class LevantamentoConcluido(val requestId: String) : AppRoute { override val code = "S5" }
 
     // ----- Técnico: compor e registar pedido (F3) -----
-    data object ComporPedido : AppRoute { override val code = "T2" }
+    /** [requestId]: pedido ainda por levantar a editar; omisso = pedido novo. */
+    data class ComporPedido(val requestId: String? = null) : AppRoute { override val code = "T2" }
     data class PedidoRegistado(val requestId: String) : AppRoute { override val code = "T3" }
     data class Comprovativo(val requestId: String, val emNomeProprio: Boolean = false) : AppRoute {
         override val code = if (emNomeProprio) "T4m" else "T4"
