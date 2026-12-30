@@ -60,7 +60,7 @@ qualquer conta poderia levantar ou recusar o pedido de outra pessoa.
 |---|---|---|---|---|
 | M15a | `GET /devolucoes?codigo=…` | — | 200 pedido (técnico confere) | 404 `CODIGO_INVALIDO` · 409 `NAO_LEVANTADO`, `JA_DEVOLVIDO` |
 | M15b | `POST /pedidos/{id}/devolucao` | `versao, localizacao` | 200 pedido (`DEVOLVIDO` ou `ARQUIVADO`) | 403 · 409 |
-| M19 | `GET /pedidos` | `?papel=TECNICO`: os que registou no balcão | 200 lista | 403 `PERFIL` |
+| M19 | `GET /pedidos` | `?papel=TECNICO`: os que registou no balcão | 200 lista, com o `codigo` de cada pedido | 403 `PERFIL` |
 | M20 | `GET /pedidos/{id}` | — | 200 pedido, com `eventos[]`, `problemas[]`, `ajuda?`, `repasse?` | 403 `SEM_PERMISSAO` |
 | M25 | `GET /lembretes` | posição na query | 200 `{local?, lembretes[]}` | |
 

@@ -5,8 +5,8 @@ Aplicação móvel Android nativa em **Kotlin + Jetpack Compose**. **Etapa 2: Im
 
 > Projecto de Aplicações Móveis · Engenharia Informática · ISPTEC · Grupo 4.
 
-Esta etapa implementa **toda a GUI e a navegação**, com dados simulados (mock). Rede,
-servidor, GPS, QR, Wi-Fi Direct e notificações reais ficam para as Etapas 3–5.
+A app tem **toda a GUI e a navegação** e já trabalha com o servidor central. A localização, a
+câmara, o Wi-Fi Direct e as notificações ainda são simulados.
 
 ## Documentação
 
@@ -26,6 +26,33 @@ cd android
 ./gradlew assembleDebug          # gera app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug           # instala no emulador/dispositivo ligado
 ./gradlew testDebugUnitTest      # testes das regras de negócio (repositórios mock)
+```
+
+### Com o servidor central
+
+Contas, pedidos, devoluções, histórico, locais, repasse online e ajuda usam o servidor. Ainda não:
+
+- a posição enviada ao servidor é a escolhida em **Perfil → Simulação** (#42);
+- os códigos escrevem-se à mão, sem câmara (#43), e "Entrar com Google" não usa uma conta Google real (#41);
+- o repasse offline só existe no modo simulado, até haver Wi-Fi Direct (#27).
+
+Arranque-o antes de abrir a app (ver [servidor/README.md](servidor/README.md)):
+
+```bash
+cd servidor
+./gradlew bootRun --args='--spring.profiles.active=demo'
+```
+
+| Onde corre a app | Como compilar |
+|---|---|
+| Emulador | `./gradlew installDebug` (usa `http://10.0.2.2:8080`) |
+| Telemóvel por USB | `adb reverse tcp:8080 tcp:8080` e `./gradlew installDebug -Pgeskitinfo.servidor=http://localhost:8080` |
+| Sem servidor, tudo simulado | `./gradlew installDebug -Pgeskitinfo.servidor=` |
+
+Os testes dos fluxos completos precisam do servidor acabado de arrancar no perfil `demo`; sem a variável, são ignorados:
+
+```bash
+GESKITINFO_SERVIDOR=http://localhost:8080 ./gradlew testDebugUnitTest
 ```
 
 No Android Studio: **File → Open → `android/`** e correr a configuração `app`.

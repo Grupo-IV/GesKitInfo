@@ -1,6 +1,18 @@
 package ao.isptec.geskitinfo.core.di
 
+import android.os.Build
+import ao.isptec.geskitinfo.BuildConfig
+import ao.isptec.geskitinfo.core.utils.AppClock
 import ao.isptec.geskitinfo.data.mock.MockDatabase
+import ao.isptec.geskitinfo.data.remote.ApiClient
+import ao.isptec.geskitinfo.data.remote.Areas
+import ao.isptec.geskitinfo.data.remote.RemoteAuthRepository
+import ao.isptec.geskitinfo.data.remote.RemoteEquipmentRepository
+import ao.isptec.geskitinfo.data.remote.RemoteHelpRepository
+import ao.isptec.geskitinfo.data.remote.RemoteLocationRepository
+import ao.isptec.geskitinfo.data.remote.RemoteRequestRepository
+import ao.isptec.geskitinfo.data.remote.RemoteTransferRepository
+import ao.isptec.geskitinfo.data.remote.RemoteUserRepository
 import ao.isptec.geskitinfo.data.repositories.AuthRepository
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 import ao.isptec.geskitinfo.data.repositories.HelpRepository
@@ -35,7 +47,7 @@ import kotlin.reflect.KClass
  * Registo de dependências muito simples (sem bibliotecas de injecção).
  *
  * Permite trocar as implementações *mock* por reais nas etapas seguintes,
- * alterando apenas o registo em [registerMocks].
+ * alterando apenas o registo em [registerServices].
  */
 object ServiceLocator {
     @PublishedApi
@@ -59,10 +71,30 @@ object ServiceLocator {
 inline fun <reified T : Any> sl(): T = ServiceLocator.get()
 
 /**
- * Regista as implementações **simuladas**. Para passar aos serviços reais
- * (Etapas 3–5), basta trocar o que se regista aqui — as telas não mudam.
+ * Regista os repositórios e serviços da app. Com servidor, todos os dados vêm
+ * dele; a localização, a câmara e o Wi-Fi Direct continuam simulados.
  */
-fun registerMocks(state: AppState, messenger: UiMessenger) {
+fun registerServices(state: AppState, messenger: UiMessenger) {
+    registerMocks(state, messenger)
+    state.simulated = BuildConfig.SERVIDOR_URL.isBlank()
+    if (state.simulated) return
+    AppClock.fixed = null
+    val api = ApiClient(BuildConfig.SERVIDOR_URL)
+    api.onSessionInvalid = state::forceSessionExpired
+    val areas = Areas(api)
+    val equipments = RemoteEquipmentRepository(api)
+    val requests = RemoteRequestRepository(api, areas, equipments, sl())
+    ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, areas, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
+    ServiceLocator.register<UserRepository>(RemoteUserRepository(api, areas))
+    ServiceLocator.register<EquipmentRepository>(equipments)
+    ServiceLocator.register<RequestRepository>(requests)
+    ServiceLocator.register<LocationRepository>(RemoteLocationRepository(api))
+    ServiceLocator.register<TransferRepository>(RemoteTransferRepository(api, areas, requests))
+    ServiceLocator.register<HelpRepository>(RemoteHelpRepository(api, requests))
+}
+
+/** Implementações **simuladas** de todos os repositórios e serviços. */
+private fun registerMocks(state: AppState, messenger: UiMessenger) {
     ServiceLocator.reset()
     val db = MockDatabase()
     ServiceLocator.register(db)

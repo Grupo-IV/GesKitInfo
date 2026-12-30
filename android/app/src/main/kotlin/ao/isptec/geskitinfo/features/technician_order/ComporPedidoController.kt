@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import ao.isptec.geskitinfo.core.utils.GkResult
 import ao.isptec.geskitinfo.data.models.Equipment
 import ao.isptec.geskitinfo.data.models.LoanRequest
+import ao.isptec.geskitinfo.data.models.summaryOf
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 
 /**
@@ -21,6 +22,20 @@ class ComporPedidoController(private val equipments: EquipmentRepository) {
     /** Pedido já registado e ainda não levantado, a ser alterado (T3 → T2 ou S7 → T2). */
     var pendingRequestId by mutableStateOf<String?>(null)
 
+    /** Código visível do pedido em [pendingRequestId] (ex.: "#483920"). */
+    var pendingCode by mutableStateOf<String?>(null)
+        private set
+
+    /** Equipamentos já guardados no pedido: estão reservados, mas para ele próprio. */
+    private var saved: List<Equipment> = emptyList()
+
+    /** O pedido ficou registado (ou actualizado) no servidor com os itens actuais. */
+    fun markSaved(request: LoanRequest) {
+        pendingRequestId = request.id
+        pendingCode = request.code
+        saved = items.toList()
+    }
+
     /** Código devolvido pela leitura (C1c), a processar quando a tela voltar. */
     var scannedCode by mutableStateOf<String?>(null)
 
@@ -32,12 +47,16 @@ class ComporPedidoController(private val equipments: EquipmentRepository) {
         items.clear()
         items.addAll(equipments)
         solicitanteName = request.requesterName
-        pendingRequestId = request.id
+        markSaved(request)
     }
 
     /** Adiciona por código (lido ou introduzido). Devolve a mensagem de erro, se houver. */
     suspend fun addByCode(code: String): String? {
         if (items.any { it.code.equals(code.trim(), ignoreCase = true) }) return "Equipamento ${code.trim().uppercase()} já adicionado."
+        saved.firstOrNull { it.code.equals(code.trim(), ignoreCase = true) }?.let {
+            items.add(it)
+            return null
+        }
         return when (val res = equipments.byCode(code)) {
             is GkResult.Ok -> {
                 items.add(res.value)
@@ -52,12 +71,7 @@ class ComporPedidoController(private val equipments: EquipmentRepository) {
     }
 
     /** Resumo legível a partir dos itens (ex.: "Projector + Portátil" ou "Projector + Portátil +1"). */
-    val summary: String
-        get() {
-            if (items.isEmpty()) return "Pedido sem equipamentos"
-            val names = items.map { it.name.substringBefore(' ') }
-            return if (names.size <= 2) names.joinToString(" + ") else names.take(2).joinToString(" + ") + " +${names.size - 2}"
-        }
+    val summary: String get() = summaryOf(items)
 
     /** Próximo código de demonstração ainda não lido (para "Simular leitura"). */
     fun nextDemoCode(): String {

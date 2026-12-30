@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import ao.isptec.geskitinfo.core.ui.GkDivider
 import ao.isptec.geskitinfo.core.ui.GkDropdown
 import ao.isptec.geskitinfo.core.ui.GkHeader
 import ao.isptec.geskitinfo.core.ui.GkInfoRow
+import ao.isptec.geskitinfo.core.ui.GkLoading
 import ao.isptec.geskitinfo.core.ui.GkScreenScaffold
 import ao.isptec.geskitinfo.core.ui.GkStatusChip
 import ao.isptec.geskitinfo.core.ui.GkSuccessView
@@ -48,6 +50,7 @@ import ao.isptec.geskitinfo.data.repositories.RequestRepository
 import ao.isptec.geskitinfo.data.repositories.UserRepository
 import ao.isptec.geskitinfo.features.common.chip
 import ao.isptec.geskitinfo.features.common.shellRoute
+import ao.isptec.geskitinfo.services.LocalMessenger
 import ao.isptec.geskitinfo.services.LocationService
 import ao.isptec.geskitinfo.state.LocalAppState
 import kotlinx.coroutines.launch
@@ -64,7 +67,7 @@ fun PedirAjudaScreen(requestId: String) {
     val state = LocalAppState.current
     val scope = rememberCoroutineScope()
     val helps = remember { sl<HelpRepository>() }
-    var ajudadorName by rememberSaveable { mutableStateOf<String?>(null) }
+    var ajudadorId by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -101,7 +104,7 @@ fun PedirAjudaScreen(requestId: String) {
                 GkBanner(
                     tone = if (help.status == HelpStatus.PENDENTE) GkBannerTone.WARNING else GkBannerTone.SUCCESS,
                     title = if (help.status == HelpStatus.PENDENTE) "Pedido enviado a ${help.ajudador}" else "${help.ajudador} aceitou ajudar",
-                    message = if (help.status == HelpStatus.PENDENTE) "Aguarda aceitação no Painel do Ajudador de ${help.ajudador}. Para demonstrar com duas contas, entre como ${help.ajudador}."
+                    message = if (help.status == HelpStatus.PENDENTE) "Aguarda aceitação no Painel do Ajudador de ${help.ajudador}."
                     else "O Ajudador vai entregar os equipamentos ao DTI ou devolvê-los a si. A responsabilidade continua sua.",
                 )
                 error?.let {
@@ -109,7 +112,26 @@ fun PedirAjudaScreen(requestId: String) {
                     GkBanner(message = it, tone = GkBannerTone.DANGER)
                 }
                 Spacer(Modifier.height(16.dp))
-                if (help.status == HelpStatus.PENDENTE) {
+                if (!state.simulated) {
+                    if (help.status == HelpStatus.ACEITE) {
+                        GkButton(
+                            if (busy) "A registar…" else "Já me devolveu os equipamentos",
+                            onClick = if (busy) null else ({
+                                busy = true
+                                error = null
+                                scope.launch {
+                                    helps.returnToSolicitante(r.id).fold(
+                                        ok = { nav.replace(AppRoute.AjudaConcluida(HelpDeliveryArgs(r.id, DeliveryTarget.SOLICITANTE))) },
+                                        err = { error = it },
+                                    )
+                                    busy = false
+                                }
+                            }),
+                        )
+                    } else {
+                        GkButton("Verificar estado", variant = GkButtonVariant.NEUTRAL, onClick = { refresh++ })
+                    }
+                } else if (help.status == HelpStatus.PENDENTE) {
                     GkButton(
                         if (busy) "A aceitar…" else "Simular: Ajudador aceitou",
                         onClick = if (busy) null else ({
@@ -144,8 +166,8 @@ fun PedirAjudaScreen(requestId: String) {
             GkDropdown(
                 label = "Escolher Ajudador",
                 items = colegas,
-                value = colegas.firstOrNull { it.name == ajudadorName },
-                onSelect = { ajudadorName = it.name; error = null },
+                value = colegas.firstOrNull { it.id == ajudadorId },
+                onSelect = { ajudadorId = it.id; error = null },
                 hint = "Colega que vai devolver",
                 icon = Icons.Outlined.Handshake,
                 itemLabel = { "${it.name} • ${it.department}" },
@@ -160,14 +182,14 @@ fun PedirAjudaScreen(requestId: String) {
             GkButton(
                 if (busy) "A enviar…" else "Pedir ajuda",
                 onClick = if (busy) null else ({
-                    val who = ajudadorName
+                    val who = colegas.firstOrNull { it.id == ajudadorId }
                     if (who == null) {
                         error = "Escolha um colega para ajudar."
                     } else {
                         busy = true
                         error = null
                         scope.launch {
-                            helps.delegate(r.id, solicitante = state.displayName, ajudador = who).fold(
+                            helps.delegate(r.id, solicitante = state.displayName, ajudador = who.name, ajudadorId = who.id).fold(
                                 ok = { refresh++ },
                                 err = { error = it },
                             )
@@ -233,6 +255,8 @@ fun AjudaRecebidaScreen(requestId: String) {
 @Composable
 fun EntregaEmNomeScreen(args: HelpDeliveryArgs) {
     val nav = LocalNavigator.current
+    val state = LocalAppState.current
+    val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val helps = remember { sl<HelpRepository>() }
     val location = remember { sl<LocationService>() }
@@ -260,6 +284,16 @@ fun EntregaEmNomeScreen(args: HelpDeliveryArgs) {
                 GkBanner(message = it, tone = GkBannerTone.DANGER)
             }
             Spacer(Modifier.height(16.dp))
+            if (!state.simulated) {
+                // Quem recebe é que confirma: o técnico (recepção) ou o solicitante (pedido de ajuda).
+                LaunchedEffect(r.id) {
+                    val end = helps.awaitConclusion(r.id)
+                    messenger.show("Ajuda concluída: ${end.label.lowercase()}.")
+                    nav.backToShellAndPush(state.shellRoute, AppRoute.PainelAjudador)
+                }
+                GkLoading(message = if (toDti) "À espera da recepção pelo técnico…" else "À espera que ${r.responsible} confirme…")
+                return@LoadContent
+            }
             Text("Para a demonstração, confirme a entrega:", style = AppType.caption)
             Spacer(Modifier.height(12.dp))
             GkButton(

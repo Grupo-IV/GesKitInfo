@@ -121,7 +121,7 @@ class PedidosController(
             null, "SOLICITANTE" -> consultas.meus(ctx)
             "TECNICO" -> consultas.registadosPorMim(ctx)
             else -> throw Erros.dadosInvalidos("papel")
-        }.map { it.dto() },
+        }.map { it.dto(comCodigo = true) },
     )
 
     @GetMapping("/pedidos/{id}")

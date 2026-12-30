@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,7 +82,7 @@ fun RepassarScreen(requestId: String) {
     val nav = LocalNavigator.current
     val state = LocalAppState.current
     var mode by rememberSaveable { mutableStateOf(TransferNavMode.ONLINE) }
-    var destName by rememberSaveable { mutableStateOf<String?>(null) }
+    var destId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val load by rememberLoad(requestId) {
         sl<RequestRepository>().byId(requestId).getOrThrow() to sl<UserRepository>().colleagues(exceptName = state.displayName)
@@ -99,7 +100,7 @@ fun RepassarScreen(requestId: String) {
                 mode = TransferNavMode.ONLINE; error = null
             }
             Spacer(Modifier.height(10.dp))
-            ModeTile("Offline (Wi-Fi Direct)", "Ligação directa entre dispositivos, sem servidor. Sincroniza quando houver rede.", Icons.Rounded.WifiTethering, mode == TransferNavMode.OFFLINE) {
+            if (state.simulated) ModeTile("Offline (Wi-Fi Direct)", "Ligação directa entre dispositivos, sem servidor. Sincroniza quando houver rede.", Icons.Rounded.WifiTethering, mode == TransferNavMode.OFFLINE) {
                 mode = TransferNavMode.OFFLINE; error = null
             }
             if (!state.online && mode == TransferNavMode.ONLINE) {
@@ -110,8 +111,8 @@ fun RepassarScreen(requestId: String) {
             GkDropdown(
                 label = "Destinatário",
                 items = colegas,
-                value = colegas.firstOrNull { it.name == destName },
-                onSelect = { destName = it.name; error = null },
+                value = colegas.firstOrNull { it.id == destId },
+                onSelect = { destId = it.id; error = null },
                 hint = "Escolha o colega",
                 icon = Icons.Outlined.Person,
                 itemLabel = { "${it.name} • ${it.department}" },
@@ -132,14 +133,14 @@ fun RepassarScreen(requestId: String) {
             }
             Spacer(Modifier.height(16.dp))
             GkButton("Gerar código de repasse", onClick = {
-                val dest = destName
+                val dest = colegas.firstOrNull { it.id == destId }
                 error = when {
                     dest == null -> "Escolha o destinatário."
                     mode == TransferNavMode.ONLINE && !state.online -> "Sem ligação ao servidor: escolha o modo offline."
                     else -> null
                 }
                 if (error == null && dest != null) {
-                    val args = TransferArgs(r.id, mode, dest)
+                    val args = TransferArgs(r.id, mode, dest.name, dest.id)
                     nav.replace(if (mode == TransferNavMode.OFFLINE) AppRoute.WifiDirect(args) else AppRoute.CodigoRepasse(args))
                 }
             })
@@ -247,6 +248,7 @@ fun CodigoRepasseScreen(args: TransferArgs) {
             toUser = args.toUser ?: kotlin.error("Escolha o destinatário do repasse."),
             mode = if (offline) TransferMode.OFFLINE else TransferMode.ONLINE,
             location = location.currentLabel(),
+            toUserId = args.toUserId,
         ).getOrThrow()
     }
 
@@ -267,14 +269,19 @@ fun CodigoRepasseScreen(args: TransferArgs) {
             GkBanner(
                 tone = GkBannerTone.INFO,
                 title = "Aguardando ${t.toUser}…",
-                message = "O destinatário lê este código em \"Receber repasse\" na conta do destinatário. Para demonstrar com duas contas: termine sessão e entre como ${t.toUser}.",
+                message = "O destinatário lê este código em \"Receber repasse\". Este ecrã avança sozinho quando confirmar.",
             )
             error?.let {
                 Spacer(Modifier.height(12.dp))
                 GkBanner(message = it, tone = GkBannerTone.DANGER)
             }
             Spacer(Modifier.height(16.dp))
-            GkButton(
+            if (!state.simulated) {
+                LaunchedEffect(t.code) {
+                    repo.awaitConfirmation(t).fold(ok = { nav.replace(AppRoute.RepasseConcluido(t.requestId)) }, err = { error = it })
+                }
+            }
+            if (state.simulated) GkButton(
                 if (busy) "A confirmar…" else "Simular: destinatário confirmou",
                 onClick = if (busy) null else ({
                     busy = true
@@ -296,8 +303,8 @@ fun CodigoRepasseScreen(args: TransferArgs) {
                 onClick = if (busy) null else ({
                     busy = true
                     scope.launch {
-                        repo.cancelTransfer(t.code)
-                        nav.pop()
+                        repo.cancelTransfer(t.code).fold(ok = { nav.pop() }, err = { error = it })
+                        busy = false
                     }
                 }),
             )
@@ -315,7 +322,7 @@ fun ConfirmarRepasseScreen(transferCode: String) {
     var error by remember { mutableStateOf<String?>(null) }
     val load by rememberLoad(transferCode) {
         val t = repo.byCode(transferCode).getOrThrow()
-        val r = sl<RequestRepository>().byId(t.requestId).getOrThrow()
+        val r = t.request ?: sl<RequestRepository>().byId(t.requestId).getOrThrow()
         Triple(t, r, equipmentsOf(r))
     }
     val ready = load.readyValue

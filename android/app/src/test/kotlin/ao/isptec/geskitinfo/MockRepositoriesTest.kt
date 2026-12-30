@@ -52,7 +52,7 @@ class MockRepositoriesTest {
 
     @Test
     fun `levantamento so pode ser confirmado uma vez`() = runBlocking {
-        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector").getOrThrow()
         assertEquals("0124", r.id)
         assertTrue(requests.confirmPickup(r.id).isOk)
         assertFalse(requests.confirmPickup(r.id).isOk)
@@ -100,7 +100,7 @@ class MockRepositoriesTest {
 
     @Test
     fun `editar pedido por levantar altera o mesmo pedido`() = runBlocking {
-        val r = requests.registerNew("Carlos Silva", "DET", "Manuel Lopes", listOf("EQ-0412", "EQ-0188"), "Projector + Portátil")
+        val r = requests.registerNew("Carlos Silva", "DET", "Manuel Lopes", listOf("EQ-0412", "EQ-0188"), "Projector + Portátil").getOrThrow()
         val total = db.requests.size
         val c = ComporPedidoController(MockEquipmentRepository(db))
         c.startEditing(r, r.equipmentCodes.map { db.equipmentByCode(it)!! })
@@ -119,7 +119,7 @@ class MockRepositoriesTest {
 
     @Test
     fun `pedido levantado nao pode ser editado`() = runBlocking {
-        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector").getOrThrow()
         requests.confirmPickup(r.id)
         assertFalse(requests.updateEquipment(r.id, listOf("EQ-0188"), "Portátil").isOk)
         assertEquals(listOf("EQ-0412"), requests.byId(r.id).getOrThrow().equipmentCodes)
@@ -127,14 +127,14 @@ class MockRepositoriesTest {
 
     @Test
     fun `pedido cancelado deixa de existir`() = runBlocking {
-        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector").getOrThrow()
         assertTrue(requests.cancel(r.id).isOk)
         assertFalse(requests.byId(r.id).isOk)
     }
 
     @Test
     fun `pedido levantado nao pode ser cancelado`() = runBlocking {
-        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector")
+        val r = requests.registerNew("Ana Ramos", "DET", "Manuel Lopes", listOf("EQ-0412"), "Projector").getOrThrow()
         requests.confirmPickup(r.id)
         assertFalse(requests.cancel(r.id).isOk)
         assertTrue(requests.byId(r.id).isOk)

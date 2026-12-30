@@ -18,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import ao.isptec.geskitinfo.core.di.registerMocks
+import ao.isptec.geskitinfo.core.di.registerServices
 import ao.isptec.geskitinfo.core.navigation.AppNavHost
 import ao.isptec.geskitinfo.core.navigation.AppRoute
 import ao.isptec.geskitinfo.core.navigation.LocalNavigator
@@ -34,13 +34,13 @@ import ao.isptec.geskitinfo.state.LocalAppState
 /**
  * Raiz da aplicação: tema, estado global, navegador e SnackBar partilhada.
  *
- * Regista os mocks uma única vez por arranque (as alterações de configuração
+ * Regista os serviços uma única vez por arranque (as alterações de configuração
  * não recriam a actividade — ver `configChanges` no manifesto).
  */
 @Composable
 fun GesKitInfoApp(state: AppState = remember { AppState() }) {
     val messenger = remember { UiMessenger() }
-    remember(state) { registerMocks(state, messenger) }
+    remember(state) { registerServices(state, messenger) }
     val navigator = remember { Navigator(AppRoute.Login) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -49,6 +49,11 @@ fun GesKitInfoApp(state: AppState = remember { AppState() }) {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(msg)
         }
+    }
+
+    // O servidor recusou a sessão (expirou ou foi terminada noutro lado).
+    LaunchedEffect(state.sessionExpired) {
+        if (state.sessionExpired && !state.simulated) navigator.push(AppRoute.Erros)
     }
 
     GesKitInfoTheme {

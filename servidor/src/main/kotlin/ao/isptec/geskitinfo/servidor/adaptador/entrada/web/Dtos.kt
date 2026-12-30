@@ -70,6 +70,8 @@ data class RepasseActivoDto(val codigo: String, val passanteId: String, val dest
 data class PedidoResumoDto(
     val pedidoId: String, val estado: EstadoPedido, val versao: Int, val entrega: String?, val responsavel: PessoaDto?,
     val itens: List<EquipamentoDto>, val criadoEm: OffsetDateTime, val dataDevolucao: OffsetDateTime,
+    /** Só na lista do próprio (M19): no repasse e na ajuda, a outra parte ainda não o pode ver. */
+    val codigo: String? = null,
 )
 data class PedidoDto(
     val pedidoId: String, val codigo: String, val estado: EstadoPedido, val versao: Int, val entrega: String?, val nomeProprio: Boolean,
@@ -102,9 +104,9 @@ internal fun AjudaDetalhada.dto() = AjudaDto(ajuda.id, ajuda.pedidoId, ajuda.est
 /** NORMAL ou ATRASADA; só faz sentido com os equipamentos emprestados. */
 private fun entrega(p: Pedido, atrasado: Boolean) = if (p.estado.activo && p.estado.levantado) (if (atrasado) "ATRASADA" else "NORMAL") else null
 
-internal fun PedidoResumido.dto() = PedidoResumoDto(
+internal fun PedidoResumido.dto(comCodigo: Boolean = false) = PedidoResumoDto(
     pedido.id, pedido.estado, pedido.versao, entrega(pedido, atrasado), responsavel?.dto(), equipamentos.map { it.dto() },
-    pedido.criadoEm.local(), pedido.dataDevolucao.local(),
+    pedido.criadoEm.local(), pedido.dataDevolucao.local(), pedido.codigo.takeIf { comCodigo },
 )
 internal fun PedidoDetalhado.dto() = PedidoDto(
     pedido.id, pedido.codigo, pedido.estado, pedido.versao, entrega(pedido, atrasado), pedido.nomeProprio,

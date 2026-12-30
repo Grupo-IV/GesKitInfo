@@ -29,6 +29,11 @@ enum class SimLocation(val label: String) {
  * os modelos de domínio vivem na camada `data/` e chegam via repositórios.
  */
 class AppState {
+    /** Sem servidor: dados de demonstração e botões "Simular…". Definido no arranque. */
+    var simulated by mutableStateOf(true)
+
+    var userId by mutableStateOf("")
+        private set
     var profile by mutableStateOf<AppProfile?>(null)
         private set
     var displayName by mutableStateOf("")
@@ -58,7 +63,9 @@ class AppState {
         email: String,
         department: String,
         sessionId: String,
+        userId: String = "",
     ) {
+        this.userId = userId
         this.profile = profile
         this.displayName = displayName
         this.initials = initials
@@ -69,6 +76,7 @@ class AppState {
     }
 
     fun logout() {
+        userId = ""
         profile = null
         displayName = ""
         initials = ""

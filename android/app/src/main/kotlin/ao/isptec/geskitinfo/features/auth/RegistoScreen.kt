@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.rounded.GMobiledata
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,9 +30,11 @@ import ao.isptec.geskitinfo.core.ui.GkHeader
 import ao.isptec.geskitinfo.core.ui.GkLoading
 import ao.isptec.geskitinfo.core.ui.GkScreenScaffold
 import ao.isptec.geskitinfo.core.ui.GkTextField
+import ao.isptec.geskitinfo.core.ui.Load
+import ao.isptec.geskitinfo.core.ui.rememberLoad
 import ao.isptec.geskitinfo.core.utils.Validators
-import ao.isptec.geskitinfo.data.models.Departments
 import ao.isptec.geskitinfo.data.repositories.AuthRepository
+import ao.isptec.geskitinfo.services.LocalMessenger
 import ao.isptec.geskitinfo.state.LocalAppState
 import kotlinx.coroutines.launch
 
@@ -41,6 +44,7 @@ fun RegistoScreen() {
     val nav = LocalNavigator.current
     val state = LocalAppState.current
     val auth = remember { sl<AuthRepository>() }
+    val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
 
     var email by rememberSaveable { mutableStateOf("") }
@@ -49,7 +53,9 @@ fun RegistoScreen() {
     var deptId by rememberSaveable { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    val dept = Departments.all.firstOrNull { it.id == deptId }
+    var attempt by remember { mutableIntStateOf(0) }
+    val areas by rememberLoad(attempt) { auth.departments().getOrThrow() }
+    val dept = areas.readyValue?.firstOrNull { it.id == deptId }
 
     fun validate(): String? = when {
         !Validators.isEmail(email) -> "Introduza um email válido."
@@ -65,8 +71,11 @@ fun RegistoScreen() {
         if (error != null) return
         loading = true
         scope.launch {
-            auth.register(email.trim(), dept!!.name, pass).fold(
-                ok = { enterSession(nav, state, it) },
+            auth.register(email.trim(), dept!!.id, pass).fold(
+                ok = {
+                    enterSession(nav, state, it)
+                    messenger.show("Conta criada com sucesso.")
+                },
                 err = { error = it },
             )
             loading = false
@@ -83,15 +92,23 @@ fun RegistoScreen() {
             keyboardType = KeyboardType.Email,
         )
         Spacer(Modifier.height(14.dp))
-        GkDropdown(
-            label = "Área / Departamento",
-            items = Departments.all,
-            value = dept,
-            onSelect = { deptId = it.id; error = null },
-            hint = "Seleccione o departamento",
-            icon = Icons.Outlined.Apartment,
-            itemLabel = { it.name },
-        )
+        when (val a = areas) {
+            is Load.Loading -> GkLoading(message = "A carregar os departamentos…")
+            is Load.Failed -> {
+                GkBanner(message = a.message, tone = GkBannerTone.DANGER)
+                Spacer(Modifier.height(8.dp))
+                GkButton("Tentar novamente", variant = GkButtonVariant.NEUTRAL, onClick = { attempt++ })
+            }
+            is Load.Ready -> GkDropdown(
+                label = "Área / Departamento",
+                items = a.value,
+                value = dept,
+                onSelect = { deptId = it.id; error = null },
+                hint = "Seleccione o departamento",
+                icon = Icons.Outlined.Apartment,
+                itemLabel = { it.name },
+            )
+        }
         Spacer(Modifier.height(14.dp))
         GkTextField(
             label = "Palavra-passe",

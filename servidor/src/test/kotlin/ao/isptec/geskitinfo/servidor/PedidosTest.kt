@@ -201,6 +201,7 @@ class PedidosTest : TesteHttp() {
         val (t, ana) = manuel() to ana()
         val p = pedidoLevantado(t, ana)
         assertEquals(emptyList(), historico(t))
+        assertEquals(p.codigo, chamar("GET", "/pedidos", ana).exigir(200).dados[0]["codigo"].asString())
         assertEquals(p.id, chamar("GET", "/pedidos?papel=TECNICO", t).exigir(200).dados[0]["pedidoId"].asString())
         chamar("GET", "/pedidos?papel=TECNICO", ana).exigir(403, "PERFIL")
         assertEquals("Ana Ramos", chamar("GET", "/pedidos/${p.id}", ana).exigir(200).dados["responsavel"]["nome"].asString())

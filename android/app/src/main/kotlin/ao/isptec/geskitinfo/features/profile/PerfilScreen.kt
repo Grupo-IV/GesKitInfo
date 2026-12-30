@@ -22,13 +22,18 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ao.isptec.geskitinfo.BuildConfig
 import ao.isptec.geskitinfo.core.di.sl
 import ao.isptec.geskitinfo.core.navigation.AppRoute
 import ao.isptec.geskitinfo.core.navigation.LocalNavigator
@@ -51,6 +57,7 @@ import ao.isptec.geskitinfo.core.ui.GkChoiceChip
 import ao.isptec.geskitinfo.core.ui.GkDivider
 import ao.isptec.geskitinfo.core.ui.GkHeader
 import ao.isptec.geskitinfo.core.ui.GkIconBox
+import ao.isptec.geskitinfo.core.ui.GkLoading
 import ao.isptec.geskitinfo.core.ui.GkScreenScaffold
 import ao.isptec.geskitinfo.core.ui.GkSectionTitle
 import ao.isptec.geskitinfo.data.mock.MockDatabase
@@ -68,6 +75,8 @@ fun PerfilScreen(inShell: Boolean = false) {
     val scope = rememberCoroutineScope()
     val isTecnico = state.isTecnico
     val roleLabel = if (isTecnico) "Técnico DTI" else "Solicitante"
+    var askLogout by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
 
     GkScreenScaffold(
         reserveBottomSpace = inShell,
@@ -94,7 +103,7 @@ fun PerfilScreen(inShell: Boolean = false) {
             GkDivider()
             Kv("Perfil no servidor", roleLabel)
             GkDivider()
-            Kv("Sessão activa", state.sessionId.ifBlank { "—" })
+            Kv("Sessão activa", if (state.sessionId.isBlank()) "—" else state.sessionId.take(8) + "…") // o ID completo é secreto
         }
         Spacer(Modifier.height(20.dp))
         GkSectionTitle("Estado e segurança")
@@ -113,22 +122,48 @@ fun PerfilScreen(inShell: Boolean = false) {
                 onClick = if (isTecnico) ({ nav.push(AppRoute.Locais) }) else null,
             )
             GkDivider(0.dp)
-            MenuRow(Icons.Rounded.WifiTethering, "Wi-Fi Direct (Termite)", "Pronto para repasse offline")
+            MenuRow(Icons.Rounded.WifiTethering, "Wi-Fi Direct (Termite)", if (state.simulated) "Pronto para repasse offline" else "Repasse offline ainda não disponível")
             GkDivider(0.dp)
-            MenuRow(Icons.Outlined.VerifiedUser, "Ligação segura", "TLS + chave de assinatura do dispositivo")
+            when {
+                state.simulated -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação segura", "TLS + chave de assinatura do dispositivo")
+                BuildConfig.SERVIDOR_URL.startsWith("https") -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação ao servidor", "Cifrada (TLS)")
+                else -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação ao servidor", "Sem cifra — só para desenvolvimento")
+            }
         }
         Spacer(Modifier.height(20.dp))
         SimulationPanel()
         Spacer(Modifier.height(20.dp))
-        GkButton(
-            "Terminar sessão",
-            icon = Icons.AutoMirrored.Rounded.Logout,
-            variant = GkButtonVariant.DANGER,
-            onClick = {
-                scope.launch { sl<AuthRepository>().logout() }
-                state.logout()
-                nav.resetTo(AppRoute.Login)
+        if (leaving) {
+            GkLoading(message = "A terminar a sessão…")
+        } else {
+            GkButton(
+                "Terminar sessão",
+                icon = Icons.AutoMirrored.Rounded.Logout,
+                variant = GkButtonVariant.DANGER,
+                onClick = { askLogout = true },
+            )
+        }
+    }
+
+    if (askLogout) {
+        AlertDialog(
+            onDismissRequest = { askLogout = false },
+            title = { Text("Terminar sessão?") },
+            text = { Text("Terá de voltar a introduzir a palavra-passe para entrar.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    askLogout = false
+                    leaving = true
+                    // Só sai da tela depois do pedido: ao sair, este scope é cancelado.
+                    scope.launch {
+                        sl<AuthRepository>().logout()
+                        state.logout()
+                        nav.resetTo(AppRoute.Login)
+                    }
+                }) { Text("Terminar sessão", color = AppColors.danger) }
             },
+            dismissButton = { TextButton(onClick = { askLogout = false }) { Text("Cancelar") } },
+            containerColor = AppColors.surface,
         )
     }
 }
@@ -181,6 +216,8 @@ private fun SimulationPanel() {
                 GkChoiceChip(loc.label, selected = state.simLocation == loc, onClick = { state.simLocation = loc })
             }
         }
+        // O resto do painel só faz sentido sem servidor.
+        if (!state.simulated) return@GkCard
         GkDivider(12.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

@@ -1,6 +1,7 @@
 package ao.isptec.geskitinfo.services
 
 import ao.isptec.geskitinfo.state.AppState
+import ao.isptec.geskitinfo.state.SimLocation
 import kotlinx.coroutines.delay
 
 /** Localização simulada: deriva do local escolhido no painel de simulação. */
@@ -8,6 +9,12 @@ class FakeLocationService(private val state: AppState) : LocationService {
     override fun currentLabel(): String = state.simLocation.label
     override val isInsideIsptec: Boolean get() = state.simLocation.noIsptec
     override val isAtDti: Boolean get() = state.simLocation.noDti
+
+    override fun position(): Position = when (state.simLocation) {
+        SimLocation.DTI_CENTRAL -> Position(ssids = listOf("ISPTEC-DTI"))
+        SimLocation.SALA_PROFESSORES -> Position(latitude = -8.9190, longitude = 13.2040, accuracyMeters = 10.0)
+        SimLocation.FORA_ISPTEC -> Position()
+    }
 }
 
 /** Scanner simulado: devolve o código esperado após um breve atraso. */

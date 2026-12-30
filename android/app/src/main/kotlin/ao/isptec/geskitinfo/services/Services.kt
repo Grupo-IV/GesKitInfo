@@ -1,5 +1,13 @@
 package ao.isptec.geskitinfo.services
 
+/** Onde está o dispositivo: coordenadas GPS e/ou identificadores Wi-Fi e BLE detectados. */
+data class Position(
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val accuracyMeters: Double? = null,
+    val ssids: List<String> = emptyList(),
+)
+
 /**
  * Localização do dispositivo (GPS/SSID/beacon). Interface limpa, pronta para a
  * implementação real (GPS/Wi-Fi) nas etapas seguintes.
@@ -13,6 +21,9 @@ interface LocationService {
 
     /** Está no balcão do DTI (onde se levanta/devolve)? */
     val isAtDti: Boolean
+
+    /** Posição a enviar ao servidor, que é quem decide se está no DTI. */
+    fun position(): Position
 }
 
 /** Leitura de código (QR/numérico). A leitura real de câmara entra numa etapa posterior. */
