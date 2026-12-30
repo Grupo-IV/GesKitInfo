@@ -1,0 +1,49 @@
+# Ao criar uma branch com o número da issue (ex.: feature/23-cliente-android),
+# passa essa issue para "In progress" no quadro GesKitInfo - ScrumXP.
+# Requer o secret PROJECT_TOKEN: o GITHUB_TOKEN não tem acesso a projetos da organização.
+name: Issue em progresso
+
+on: create
+
+permissions: {}
+
+jobs:
+  mover:
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mover a issue no quadro
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          BRANCH: ${{ github.event.ref }}
+          ORG: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          PROJETO: "4"
+        run: |
+          set -euo pipefail
+          if [[ ! "$BRANCH" =~ ^[a-z]+/([0-9]+)- ]]; then
+            echo "A branch '$BRANCH' não indica uma issue (tipo/NUMERO-descricao). Nada a fazer."
+            exit 0
+          fi
+          ISSUE="${BASH_REMATCH[1]}"
+
+          read -r PROJ CAMPO OPCAO < <(gh api graphql -F n="$PROJETO" -f org="$ORG" -f query='
+            query($org:String!,$n:Int!){organization(login:$org){projectV2(number:$n){id
+              field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}' \
+            --jq '.data.organization.projectV2 | "\(.id) \(.field.id) \(.field.options[] | select(.name=="In progress") | .id)"')
+
+          read -r ITEM ESTADO < <(gh api graphql -F i="$ISSUE" -f org="$ORG" -f repo="$REPO" -f query='
+            query($org:String!,$repo:String!,$i:Int!){repository(owner:$org,name:$repo){issue(number:$i){
+              projectItems(first:20){nodes{id project{id}
+                fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}}}}}}' \
+            --jq ".data.repository.issue.projectItems.nodes[] | select(.project.id==\"$PROJ\") | \"\(.id) \(.fieldValueByName.name // \"Backlog\")\"")
+
+          # Não puxar para trás uma issue que já esteja em curso, em revisão ou concluída.
+          if [[ "$ESTADO" != "Backlog" && "$ESTADO" != "Ready" ]]; then
+            echo "A issue #$ISSUE já está em '$ESTADO'. Nada a fazer."
+            exit 0
+          fi
+
+          gh project item-edit --id "$ITEM" --project-id "$PROJ" --field-id "$CAMPO" --single-select-option-id "$OPCAO"
+          echo "Issue #$ISSUE movida para In progress."
