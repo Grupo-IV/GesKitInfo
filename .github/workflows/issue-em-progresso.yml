@@ -45,5 +45,8 @@ jobs:
             exit 0
           fi
 
-          gh project item-edit --id "$ITEM" --project-id "$PROJ" --field-id "$CAMPO" --single-select-option-id "$OPCAO"
+          # GraphQL directo: "gh project" exige também read:org e read:discussion no token.
+          gh api graphql -f p="$PROJ" -f i="$ITEM" -f c="$CAMPO" -f o="$OPCAO" -f query='
+            mutation($p:ID!,$i:ID!,$c:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{
+              projectId:$p,itemId:$i,fieldId:$c,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}' --silent
           echo "Issue #$ISSUE movida para In progress."
