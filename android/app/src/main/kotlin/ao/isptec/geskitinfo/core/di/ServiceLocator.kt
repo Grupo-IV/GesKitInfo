@@ -30,6 +30,8 @@ import ao.isptec.geskitinfo.data.repositories_mock.MockRequestRepository
 import ao.isptec.geskitinfo.data.repositories_mock.MockTransferRepository
 import ao.isptec.geskitinfo.data.repositories_mock.MockUserRepository
 import ao.isptec.geskitinfo.services.ConnectivityService
+import ao.isptec.geskitinfo.services.CredentialManagerAccounts
+import ao.isptec.geskitinfo.services.GoogleAccounts
 import ao.isptec.geskitinfo.services.FakeConnectivityService
 import ao.isptec.geskitinfo.services.FakeLocationService
 import ao.isptec.geskitinfo.services.FakeNotificationService
@@ -86,6 +88,7 @@ fun registerServices(state: AppState, messenger: UiMessenger) {
     val requests = RemoteRequestRepository(api, areas, equipments, sl())
     ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, areas, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
     ServiceLocator.register<UserRepository>(RemoteUserRepository(api, areas))
+    ServiceLocator.register<GoogleAccounts>(CredentialManagerAccounts(BuildConfig.GOOGLE_CLIENT_ID))
     ServiceLocator.register<EquipmentRepository>(equipments)
     ServiceLocator.register<RequestRepository>(requests)
     ServiceLocator.register<LocationRepository>(RemoteLocationRepository(api))
