@@ -1,0 +1,68 @@
+# Move no quadro GesKitInfo - ScrumXP as issues que o PR fecha ("Closes #N"):
+#   PR aberto, pronto ou com nova revisão pedida         -> In review
+#   alterações pedidas, rascunho ou fechado sem merge    -> In progress
+# O merge continua a passar a issue para Done pela automação do próprio quadro.
+# Requer o secret PROJECT_TOKEN: o GITHUB_TOKEN não tem acesso a projetos da organização.
+name: Issue em revisão
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, review_requested, converted_to_draft, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  mover:
+    if: >-
+      (github.event_name == 'pull_request' && !github.event.pull_request.merged) ||
+      (github.event.review.state == 'changes_requested' && github.event.pull_request.state == 'open')
+    runs-on: ubuntu-latest
+    # Um evento de cada vez por PR, para o quadro ficar com o estado do último.
+    concurrency:
+      group: quadro-pr-${{ github.event.pull_request.number }}
+    steps:
+      - name: Mover as issues no quadro
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ORG: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          PR: ${{ github.event.pull_request.number }}
+          PROJETO: "4"
+          DESTINO: ${{ (github.event_name == 'pull_request_review' || github.event.action == 'closed' || github.event.pull_request.draft) && 'In progress' || 'In review' }}
+        run: |
+          set -euo pipefail
+
+          # A ligação "Closes #N" pode demorar uns segundos a aparecer num PR acabado de abrir.
+          for tentativa in 1 2 3 4; do
+            ITENS=$(gh api graphql -F n="$PR" -f org="$ORG" -f repo="$REPO" -f query='
+              query($org:String!,$repo:String!,$n:Int!){repository(owner:$org,name:$repo){pullRequest(number:$n){
+                closingIssuesReferences(first:20){nodes{number projectItems(first:20){nodes{id project{number}
+                  fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}}}}}}}}' \
+              --jq ".data.repository.pullRequest.closingIssuesReferences.nodes[] | .number as \$i | .projectItems.nodes[]
+                | select(.project.number==$PROJETO) | \"\(\$i) \(.id) \(.fieldValueByName.name // \"Backlog\")\"")
+            [[ -n "$ITENS" ]] && break
+            sleep 5
+          done
+          if [[ -z "$ITENS" ]]; then
+            echo "::warning::O PR #$PR não fecha nenhuma issue do quadro. Falta \"Closes #N\" na descrição?"
+            exit 0
+          fi
+
+          read -r PROJ CAMPO OPCAO < <(gh api graphql -F n="$PROJETO" -f org="$ORG" -f query='
+            query($org:String!,$n:Int!){organization(login:$org){projectV2(number:$n){id
+              field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}' \
+            --jq ".data.organization.projectV2 | \"\(.id) \(.field.id) \(.field.options[] | select(.name==\"$DESTINO\") | .id)\"")
+
+          while read -r ISSUE ITEM ESTADO; do
+            if [[ "$ESTADO" == "Done" || "$ESTADO" == "$DESTINO" ]]; then
+              echo "A issue #$ISSUE já está em '$ESTADO'. Nada a fazer."
+              continue
+            fi
+            gh api graphql -f p="$PROJ" -f i="$ITEM" -f c="$CAMPO" -f o="$OPCAO" -f query='
+              mutation($p:ID!,$i:ID!,$c:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{
+                projectId:$p,itemId:$i,fieldId:$c,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}' --silent
+            echo "Issue #$ISSUE movida de '$ESTADO' para '$DESTINO'."
+          done <<< "$ITENS"
