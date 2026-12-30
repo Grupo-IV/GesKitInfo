@@ -68,6 +68,7 @@ import ao.isptec.geskitinfo.data.repositories.RequestRepository
 import ao.isptec.geskitinfo.features.common.chip
 import ao.isptec.geskitinfo.features.common.deliveryChip
 import ao.isptec.geskitinfo.features.common.equipmentsOf
+import ao.isptec.geskitinfo.features.common.isMine
 import ao.isptec.geskitinfo.features.common.vector
 import ao.isptec.geskitinfo.state.LocalAppState
 
@@ -102,7 +103,7 @@ fun MeusPedidosScreen(inShell: Boolean = false) {
                     GkEmptyState("Sem pedidos", message = "Não há pedidos neste filtro.")
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(list, key = { it.id }) { r -> PedidoCard(r, me = state.displayName) { nav.push(AppRoute.DetalhePedido(r.id)) } }
+                        items(list, key = { it.id }) { r -> PedidoCard(r, mine = r.isMine(state)) { nav.push(AppRoute.DetalhePedido(r.id)) } }
                     }
                 }
             }
@@ -111,7 +112,7 @@ fun MeusPedidosScreen(inShell: Boolean = false) {
 }
 
 @Composable
-private fun PedidoCard(request: LoanRequest, me: String, onClick: () -> Unit) {
+private fun PedidoCard(request: LoanRequest, mine: Boolean, onClick: () -> Unit) {
     val delivery = request.deliveryChip(AppClock.now())
     GkCard(onClick = onClick, radius = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +121,7 @@ private fun PedidoCard(request: LoanRequest, me: String, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(request.summary, style = AppType.label.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                val extra = if (request.responsible != me) " • com ${request.responsible}" else ""
+                val extra = if (!mine) " • com ${request.responsible}" else ""
                 Text("${request.code} • ${DatePt.date(request.createdAt)}$extra", style = AppType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
@@ -189,11 +190,12 @@ fun DetalhePedidoScreen(requestId: String) {
                         HelpStatus.ACEITE -> "O Ajudador tem os equipamentos e vai entregá-los ao DTI ou devolvê-los. A responsabilidade continua de ${help.solicitante}."
                         HelpStatus.RECUSADA -> "O Ajudador recusou. Pode pedir ajuda a outro colega."
                         HelpStatus.DEVOLVIDO_SOLICITANTE -> "Os equipamentos voltaram a ${help.solicitante}."
+                        HelpStatus.CANCELADA -> "O pedido de ajuda foi cancelado."
                         HelpStatus.ENTREGUE_DTI -> "Entregue ao DTI pelo Ajudador."
                     },
                 )
             }
-            if (r.isActive && r.responsible != me && r.requesterName == me) {
+            if (r.pickedUp && r.isActive && !r.isMine(state) && r.requesterName == me) {
                 Spacer(Modifier.height(12.dp))
                 GkBanner(tone = GkBannerTone.INFO, message = "Este pedido foi repassado: a responsabilidade de devolução é agora de ${r.responsible}.")
             }
@@ -207,7 +209,8 @@ fun DetalhePedidoScreen(requestId: String) {
                     code = eq.code,
                     icon = eq.icon.vector,
                     subtitle = if (hasProblem) "Problema relatado" else eq.category,
-                    onClick = { nav.push(AppRoute.DetalheEquipamento(EquipmentArgs(eq.code, requestId = r.id, consulta = !(r.isActive && r.responsible == me)))) },
+                    onClick = { nav.push(AppRoute.DetalheEquipamento(EquipmentArgs(eq.code, requestId = r.id, // O servidor só aceita relatos no levantamento ou na recepção.
+                        consulta = !(state.simulated && r.isActive && r.isMine(state))))) },
                     trailing = { Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = AppColors.inkMuted) },
                 )
                 Spacer(Modifier.height(10.dp))
@@ -221,15 +224,14 @@ fun DetalhePedidoScreen(requestId: String) {
                 },
             )
             Spacer(Modifier.height(16.dp))
-            Acoes(r, me, isTecnico = state.isTecnico, helpActive = help?.status?.isActive == true)
+            Acoes(r, mine = r.isActive && r.isMine(state), isTecnico = state.isTecnico, helpActive = help?.status?.isActive == true)
         }
     }
 }
 
 @Composable
-private fun Acoes(r: LoanRequest, me: String, isTecnico: Boolean, helpActive: Boolean) {
+private fun Acoes(r: LoanRequest, mine: Boolean, isTecnico: Boolean, helpActive: Boolean) {
     val nav = LocalNavigator.current
-    val mine = r.isActive && r.responsible == me
     var any = false
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (isTecnico && r.isActive && !r.pickedUp) {

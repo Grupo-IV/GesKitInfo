@@ -2,9 +2,17 @@ package ao.isptec.geskitinfo.core.di
 
 import android.os.Build
 import ao.isptec.geskitinfo.BuildConfig
+import ao.isptec.geskitinfo.core.utils.AppClock
 import ao.isptec.geskitinfo.data.mock.MockDatabase
 import ao.isptec.geskitinfo.data.remote.ApiClient
+import ao.isptec.geskitinfo.data.remote.Areas
 import ao.isptec.geskitinfo.data.remote.RemoteAuthRepository
+import ao.isptec.geskitinfo.data.remote.RemoteEquipmentRepository
+import ao.isptec.geskitinfo.data.remote.RemoteHelpRepository
+import ao.isptec.geskitinfo.data.remote.RemoteLocationRepository
+import ao.isptec.geskitinfo.data.remote.RemoteRequestRepository
+import ao.isptec.geskitinfo.data.remote.RemoteTransferRepository
+import ao.isptec.geskitinfo.data.remote.RemoteUserRepository
 import ao.isptec.geskitinfo.data.repositories.AuthRepository
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 import ao.isptec.geskitinfo.data.repositories.HelpRepository
@@ -63,14 +71,26 @@ object ServiceLocator {
 inline fun <reified T : Any> sl(): T = ServiceLocator.get()
 
 /**
- * Regista os repositórios e serviços da app. O que já está ligado ao servidor
- * central substitui a versão simulada; o resto continua simulado (issue #23).
+ * Regista os repositórios e serviços da app. Com servidor, todos os dados vêm
+ * dele; a localização, a câmara e o Wi-Fi Direct continuam simulados.
  */
 fun registerServices(state: AppState, messenger: UiMessenger) {
     registerMocks(state, messenger)
-    if (BuildConfig.SERVIDOR_URL.isBlank()) return
+    state.simulated = BuildConfig.SERVIDOR_URL.isBlank()
+    if (state.simulated) return
+    AppClock.fixed = null
     val api = ApiClient(BuildConfig.SERVIDOR_URL)
-    ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
+    api.onSessionInvalid = state::forceSessionExpired
+    val areas = Areas(api)
+    val equipments = RemoteEquipmentRepository(api)
+    val requests = RemoteRequestRepository(api, areas, equipments, sl())
+    ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, areas, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
+    ServiceLocator.register<UserRepository>(RemoteUserRepository(api, areas))
+    ServiceLocator.register<EquipmentRepository>(equipments)
+    ServiceLocator.register<RequestRepository>(requests)
+    ServiceLocator.register<LocationRepository>(RemoteLocationRepository(api))
+    ServiceLocator.register<TransferRepository>(RemoteTransferRepository(api, areas, requests))
+    ServiceLocator.register<HelpRepository>(RemoteHelpRepository(api, requests))
 }
 
 /** Implementações **simuladas** de todos os repositórios e serviços. */

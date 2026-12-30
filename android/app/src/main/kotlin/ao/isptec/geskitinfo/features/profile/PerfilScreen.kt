@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ao.isptec.geskitinfo.BuildConfig
 import ao.isptec.geskitinfo.core.di.sl
 import ao.isptec.geskitinfo.core.navigation.AppRoute
 import ao.isptec.geskitinfo.core.navigation.LocalNavigator
@@ -121,9 +122,13 @@ fun PerfilScreen(inShell: Boolean = false) {
                 onClick = if (isTecnico) ({ nav.push(AppRoute.Locais) }) else null,
             )
             GkDivider(0.dp)
-            MenuRow(Icons.Rounded.WifiTethering, "Wi-Fi Direct (Termite)", "Pronto para repasse offline")
+            MenuRow(Icons.Rounded.WifiTethering, "Wi-Fi Direct (Termite)", if (state.simulated) "Pronto para repasse offline" else "Repasse offline ainda não disponível")
             GkDivider(0.dp)
-            MenuRow(Icons.Outlined.VerifiedUser, "Ligação segura", "TLS + chave de assinatura do dispositivo")
+            when {
+                state.simulated -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação segura", "TLS + chave de assinatura do dispositivo")
+                BuildConfig.SERVIDOR_URL.startsWith("https") -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação ao servidor", "Cifrada (TLS)")
+                else -> MenuRow(Icons.Outlined.VerifiedUser, "Ligação ao servidor", "Sem cifra — só para desenvolvimento")
+            }
         }
         Spacer(Modifier.height(20.dp))
         SimulationPanel()
@@ -211,6 +216,8 @@ private fun SimulationPanel() {
                 GkChoiceChip(loc.label, selected = state.simLocation == loc, onClick = { state.simLocation = loc })
             }
         }
+        // O resto do painel só faz sentido sem servidor.
+        if (!state.simulated) return@GkCard
         GkDivider(12.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

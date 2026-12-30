@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,8 +97,9 @@ fun ConfirmarLevantamentoScreen(requestId: String) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var askCancel by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
 
-    val load by rememberLoad(requestId) {
+    val load by rememberLoad(requestId, refresh) {
         val r = repo.byId(requestId).getOrThrow()
         r to equipmentsOf(r)
     }
@@ -115,7 +117,7 @@ fun ConfirmarLevantamentoScreen(requestId: String) {
                     scope.launch {
                         repo.confirmPickup(r.id).fold(
                             ok = { nav.backToShellAndPush(state.shellRoute, AppRoute.LevantamentoConcluido(r.id)) },
-                            err = { error = it },
+                            err = { error = it; refresh++ }, // o técnico pode ter alterado o pedido
                         )
                         busy = false
                     }
@@ -169,10 +171,9 @@ fun ConfirmarLevantamentoScreen(requestId: String) {
 fun DetalheEquipamentoScreen(args: EquipmentArgs) {
     val nav = LocalNavigator.current
     val load by rememberLoad(args) {
-        val eq = sl<EquipmentRepository>().byCode(args.code).getOrThrow()
-        val problems = args.requestId?.let { id ->
-            sl<RequestRepository>().byId(id).valueOrNull?.problems?.filter { it.equipmentCode == eq.code }
-        } ?: emptyList()
+        val request = args.requestId?.let { sl<RequestRepository>().byId(it).valueOrNull }
+        val eq = request?.equipments?.firstOrNull { it.code == args.code } ?: sl<EquipmentRepository>().details(args.code).getOrThrow()
+        val problems = request?.problems.orEmpty().filter { it.equipmentCode == eq.code }
         eq to problems
     }
 
@@ -309,7 +310,7 @@ fun LevantamentoConcluidoScreen(requestId: String) {
                 listOf(
                     "Código do pedido" to r.code,
                     "Devolução prevista" to DatePt.dateTime(r.dueAt),
-                    "Local de devolução" to "DTI • Bloco A, Piso 1",
+                    "Local de devolução" to (r.place ?: "DTI • Bloco A, Piso 1"),
                     "Técnico DTI" to r.technicianName,
                 ),
             )

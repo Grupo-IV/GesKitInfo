@@ -45,10 +45,11 @@ import kotlinx.coroutines.launch
 
 private data class ScanCfg(val title: String, val subtitle: String, val label: String, val hint: String)
 
-private fun cfgFor(mode: ScanMode) = when (mode) {
-    ScanMode.LEVANTAR -> ScanCfg("Ler código do pedido", "Levantamento (C1a)", "Número do pedido", "Ex.: 0124")
-    ScanMode.REPASSE -> ScanCfg("Ler código de repasse", "Receber repasse (C1a-rep)", "Código de repasse", "Ex.: RP-0123")
-    ScanMode.RECEBER -> ScanCfg("Receber equipamento", "Recepção (C1b)", "Número do pedido", "Ex.: 0123")
+/** Os códigos do servidor têm 6 algarismos; os dos dados de exemplo têm 4. */
+private fun cfgFor(mode: ScanMode, simulated: Boolean) = when (mode) {
+    ScanMode.LEVANTAR -> ScanCfg("Ler código do pedido", "Levantamento (C1a)", "Número do pedido", if (simulated) "Ex.: 0124" else "Ex.: 012345")
+    ScanMode.REPASSE -> ScanCfg("Ler código de repasse", "Receber repasse (C1a-rep)", "Código de repasse", if (simulated) "Ex.: RP-0123" else "Ex.: RP-012345")
+    ScanMode.RECEBER -> ScanCfg("Receber equipamento", "Recepção (C1b)", "Número do pedido", if (simulated) "Ex.: 0123" else "Ex.: 012345")
     ScanMode.EQUIPAMENTO -> ScanCfg("Ler equipamento", "Compor pedido (C1c)", "Código do equipamento", "Ex.: EQ-0412")
 }
 
@@ -65,7 +66,7 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
     val state = LocalAppState.current
     val scope = rememberCoroutineScope()
     val scanner = remember { sl<ScannerService>() }
-    val cfg = cfgFor(mode)
+    val cfg = cfgFor(mode, state.simulated)
 
     var code by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -108,7 +109,8 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Aponte a câmara ao QR do código. Nesta etapa, a leitura é simulada.",
+            if (state.simulated) "Aponte a câmara ao QR do código. Nesta etapa, a leitura é simulada."
+            else "A leitura com a câmara ainda não está disponível. Introduza o código em baixo.",
             textAlign = TextAlign.Center,
             style = AppType.caption,
             modifier = Modifier.fillMaxWidth(),
@@ -116,12 +118,14 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
         Spacer(Modifier.height(16.dp))
         if (busy) {
             GkLoading(message = "A ler…")
-        } else {
+        } else if (state.simulated) {
             GkButton("Simular leitura", icon = Icons.Rounded.QrCode2, variant = GkButtonVariant.ACCENT, onClick = ::simulate)
         }
         Spacer(Modifier.height(20.dp))
-        GkOrDivider("ou introduza manualmente")
-        Spacer(Modifier.height(16.dp))
+        if (state.simulated) {
+            GkOrDivider("ou introduza manualmente")
+            Spacer(Modifier.height(16.dp))
+        }
         GkTextField(label = cfg.label, value = code, onValueChange = { code = it; error = null }, hint = cfg.hint, icon = Icons.Rounded.Tag)
         error?.let {
             Spacer(Modifier.height(12.dp))
@@ -153,18 +157,18 @@ private suspend fun resolve(mode: ScanMode, code: String, state: AppState): GkRe
             ok = { GkResult.Ok(ScanTarget.Equipment(it.code)) },
             err = { GkResult.Err(it) },
         )
-        ScanMode.LEVANTAR -> sl<RequestRepository>().byId(code).fold(
+        ScanMode.LEVANTAR -> sl<RequestRepository>().findForPickup(code).fold(
             ok = { r ->
                 when {
                     !r.isActive -> GkResult.Err("O pedido ${r.code} já foi encerrado (${r.status.label}).")
                     r.pickedUp -> GkResult.Err("O levantamento do pedido ${r.code} já foi confirmado. Consulte-o em \"Meus pedidos\".")
-                    r.requesterName != me -> GkResult.Err("O pedido ${r.code} foi registado para ${r.requesterName}. Só o solicitante o pode levantar.")
+                    state.simulated && r.requesterName != me -> GkResult.Err("O pedido ${r.code} foi registado para ${r.requesterName}. Só o solicitante o pode levantar.")
                     else -> GkResult.Ok(ScanTarget.Route(AppRoute.ConfirmarLevantamento(r.id)))
                 }
             },
             err = { GkResult.Err(it) },
         )
-        ScanMode.RECEBER -> sl<RequestRepository>().byId(code).fold(
+        ScanMode.RECEBER -> sl<RequestRepository>().findForReturn(code).fold(
             ok = { r ->
                 when {
                     !r.isActive -> GkResult.Err("O pedido ${r.code} já foi devolvido (${r.status.label}).")
@@ -177,8 +181,8 @@ private suspend fun resolve(mode: ScanMode, code: String, state: AppState): GkRe
         ScanMode.REPASSE -> sl<TransferRepository>().byCode(code).fold(
             ok = { t ->
                 when {
-                    t.fromUser == me -> GkResult.Err("Este código foi gerado por si. Quem o lê é o destinatário (${t.toUser}).")
-                    t.toUser != me -> GkResult.Err("Este repasse destina-se a ${t.toUser}, não a si.")
+                    t.toUserId != state.userId && t.fromUser == me -> GkResult.Err("Este código foi gerado por si. Quem o lê é o destinatário (${t.toUser}).")
+                    (if (t.toUserId != null) t.toUserId != state.userId else t.toUser != me) -> GkResult.Err("Este repasse destina-se a ${t.toUser}, não a si.")
                     else -> GkResult.Ok(ScanTarget.Route(AppRoute.ConfirmarRepasse(t.code)))
                 }
             },

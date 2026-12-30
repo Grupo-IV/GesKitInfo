@@ -18,6 +18,7 @@ fun enterSession(navigator: Navigator, state: AppState, session: Session) {
         email = u.email,
         department = u.department,
         sessionId = session.sessionId,
+        userId = u.id,
     )
     navigator.resetTo(state.shellRoute)
 }

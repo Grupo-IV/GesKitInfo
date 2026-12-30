@@ -51,6 +51,11 @@ fun GesKitInfoApp(state: AppState = remember { AppState() }) {
         }
     }
 
+    // O servidor recusou a sessão (expirou ou foi terminada noutro lado).
+    LaunchedEffect(state.sessionExpired) {
+        if (state.sessionExpired && !state.simulated) navigator.push(AppRoute.Erros)
+    }
+
     GesKitInfoTheme {
         CompositionLocalProvider(
             LocalAppState provides state,

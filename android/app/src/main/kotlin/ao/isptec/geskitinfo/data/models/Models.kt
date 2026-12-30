@@ -62,12 +62,24 @@ data class Equipment(
     val serial: String = "",
     val condition: String = "Bom estado",
     val icon: EquipmentIcon = EquipmentIcon.OTHER,
+    /** Identificador no servidor. */
+    val id: String = code,
 )
+
+/** Resumo legível (ex.: "Projector + Portátil" ou "Projector + Portátil +1"). */
+fun summaryOf(equipments: List<Equipment>): String {
+    if (equipments.isEmpty()) return "Pedido sem equipamentos"
+    val names = equipments.map { it.name.substringBefore(' ') }
+    return if (names.size <= 2) names.joinToString(" + ") else names.take(2).joinToString(" + ") + " +${names.size - 2}"
+}
 
 // ----- Pedidos (F3, F6, F7) -----
 
 /** Estado do pedido (F6). */
 enum class RequestStatus(val label: String) {
+    /** Registado pelo técnico; ninguém o levantou ainda. */
+    AGUARDA_LEVANTAMENTO("POR LEVANTAR"),
+
     /** Solicitante está responsável pelos equipamentos. */
     PENDENTE("PENDENTE"),
 
@@ -79,13 +91,18 @@ enum class RequestStatus(val label: String) {
 
     /** Pedido repassado que já foi devolvido ao DTI. */
     ARQUIVADO("ARQUIVADO"),
+
+    // Terminados sem levantamento: pelo técnico, pelo solicitante ou por ninguém ler o código a tempo.
+    CANCELADO("CANCELADO"),
+    RECUSADO("RECUSADO"),
+    EXPIRADO("EXPIRADO"),
 }
 
 /** Estado de entrega/devolução, calculado face ao prazo. */
 enum class DeliveryStatus(val label: String) { NORMAL("NORMAL"), ATRASADA("ATRASADA") }
 
 /** Tipo de evento no rastreio de um pedido (F7). */
-enum class TrackingKind { REGISTADO, LEVANTADO, REPASSADO, AJUDA, DEVOLVIDO, PROBLEMA }
+enum class TrackingKind { REGISTADO, LEVANTADO, REPASSADO, AJUDA, DEVOLVIDO, PROBLEMA, ENCERRADO }
 
 /** Um evento na linha temporal de rastreio do pedido. */
 data class TrackingEvent(
@@ -140,12 +157,26 @@ data class LoanRequest(
     val byTechnicianOwnName: Boolean = false,
     val events: List<TrackingEvent> = emptyList(),
     val problems: List<ProblemReport> = emptyList(),
+    /** Código que se lê ao levantar e devolver, quando é diferente do [id]. */
+    val shortCode: String? = null,
+    /** Versão do pedido no servidor (controlo de concorrência). */
+    val version: Int = 1,
+    /** Equipamentos completos, quando vêm com o pedido. */
+    val equipments: List<Equipment> = emptyList(),
+    val ownerId: String? = null,
+    /** Local de levantamento e devolução. */
+    val place: String? = null,
+    val help: HelpDelegation? = null,
 ) {
-    val code: String get() = "#$id"
+    val code: String get() = "#${shortCode ?: id}"
     val responsible: String get() = ownerName ?: requesterName
 
     /** Está activo (ainda sob responsabilidade de alguém)? */
-    val isActive: Boolean get() = status == RequestStatus.PENDENTE || status == RequestStatus.REPASSADO
+    val isActive: Boolean
+        get() = status == RequestStatus.AGUARDA_LEVANTAMENTO || status == RequestStatus.PENDENTE || status == RequestStatus.REPASSADO
+
+    /** É [name] (com o id [userId]) quem responde agora pelos equipamentos? */
+    fun isResponsible(userId: String, name: String): Boolean = if (ownerId != null) ownerId == userId else responsible == name
 
     /** Estado de entrega face a um "agora" simulado. */
     fun deliveryStatusAt(now: LocalDateTime): DeliveryStatus =
@@ -173,6 +204,9 @@ data class Transfer(
     val mode: TransferMode,
     val createdAt: LocalDateTime,
     val location: String,
+    val toUserId: String? = null,
+    /** Resumo do pedido: o destinatário ainda não o pode consultar por id. */
+    val request: LoanRequest? = null,
 )
 
 // ----- Ajuda / roteamento de retransmissão (avançada) -----
@@ -187,6 +221,9 @@ enum class HelpStatus(val label: String) {
 
     /** O Ajudador recusou o pedido de ajuda. */
     RECUSADA("RECUSADA"),
+
+    /** O solicitante desistiu, ou os equipamentos foram devolvidos antes de ser aceite. */
+    CANCELADA("CANCELADA"),
 
     /** O Ajudador entregou ao DTI em nome do solicitante. */
     ENTREGUE_DTI("ENTREGUE AO DTI"),
@@ -210,6 +247,8 @@ data class HelpDelegation(
     val ajudador: String,
     val status: HelpStatus,
     val createdAt: LocalDateTime,
+    /** Identificador no servidor. */
+    val id: String = "",
 )
 
 // ----- Locais (F8) -----

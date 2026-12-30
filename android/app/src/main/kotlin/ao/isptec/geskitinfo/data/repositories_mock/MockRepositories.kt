@@ -28,6 +28,7 @@ import ao.isptec.geskitinfo.data.repositories.ReminderRepository
 import ao.isptec.geskitinfo.data.repositories.RequestRepository
 import ao.isptec.geskitinfo.data.repositories.TransferRepository
 import ao.isptec.geskitinfo.data.repositories.UserRepository
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
 /** Atraso que simula a ida ao servidor central (~400 ms). Os testes põem-no a zero. */
@@ -123,7 +124,7 @@ class MockRequestRepository(private val db: MockDatabase) : RequestRepository {
         equipmentCodes: List<String>,
         summary: String,
         ownName: Boolean,
-    ): LoanRequest {
+    ): GkResult<LoanRequest> {
         serverDelay()
         val now = AppClock.now()
         val request = LoanRequest(
@@ -146,7 +147,7 @@ class MockRequestRepository(private val db: MockDatabase) : RequestRepository {
             ),
         )
         db.upsertRequest(request)
-        return request
+        return GkResult.Ok(request)
     }
 
     override suspend fun updateEquipment(id: String, equipmentCodes: List<String>, summary: String): GkResult<LoanRequest> {
@@ -228,6 +229,10 @@ class MockRequestRepository(private val db: MockDatabase) : RequestRepository {
         db.requests.remove(r.id,r)
         return GkResult.Ok(novo)
     }
+
+    // Só há um utilizador de cada vez: os botões "Simular" fazem o papel da outra parte.
+    override suspend fun awaitPickup(id: String) = awaitCancellation()
+    override suspend fun awaitReturn(id: String) = awaitCancellation()
 }
 
 class MockLocationRepository(private val db: MockDatabase) : LocationRepository {
@@ -242,20 +247,21 @@ class MockLocationRepository(private val db: MockDatabase) : LocationRepository 
         return GkResult.Ok(l)
     }
 
-    override suspend fun add(zone: LocationZone): LocationZone {
+    override suspend fun add(zone: LocationZone): GkResult<LocationZone> {
         serverDelay()
         db.locations.add(zone)
-        return zone
+        return GkResult.Ok(zone)
     }
 
-    override suspend fun remove(id: String) {
+    override suspend fun remove(id: String): GkResult<Unit> {
         serverDelay()
         db.locations.removeAll { it.id == id }
+        return GkResult.Ok(Unit)
     }
 }
 
 class MockTransferRepository(private val db: MockDatabase) : TransferRepository {
-    override suspend fun createTransfer(requestId: String, toUser: String, mode: TransferMode, location: String): GkResult<Transfer> {
+    override suspend fun createTransfer(requestId: String, toUser: String, mode: TransferMode, location: String, toUserId: String?): GkResult<Transfer> {
         serverDelay()
         val req = db.requestById(requestId) ?: return GkResult.Err("Pedido \"$requestId\" não encontrado.")
         if (!req.isActive) return GkResult.Err("O pedido ${req.code} já foi encerrado e não pode ser repassado.")
@@ -303,10 +309,13 @@ class MockTransferRepository(private val db: MockDatabase) : TransferRepository 
         return GkResult.Ok(updated)
     }
 
-    override suspend fun cancelTransfer(code: String) {
+    override suspend fun cancelTransfer(code: String): GkResult<Unit> {
         serverDelay()
         db.transfers.remove(normalize(code))
+        return GkResult.Ok(Unit)
     }
+
+    override suspend fun awaitConfirmation(transfer: Transfer) = awaitCancellation()
 
     /** Aceita "RP-0123", "rp-0123", "0123" ou "#0123". */
     private fun normalize(code: String): String =
@@ -314,7 +323,7 @@ class MockTransferRepository(private val db: MockDatabase) : TransferRepository 
 }
 
 class MockHelpRepository(private val db: MockDatabase) : HelpRepository {
-    override suspend fun delegate(requestId: String, solicitante: String, ajudador: String): GkResult<HelpDelegation> {
+    override suspend fun delegate(requestId: String, solicitante: String, ajudador: String, ajudadorId: String?): GkResult<HelpDelegation> {
         serverDelay()
         val req = db.requestById(requestId) ?: return GkResult.Err("Pedido \"$requestId\" não encontrado.")
         if (!req.isActive) return GkResult.Err("O pedido ${req.code} já foi encerrado.")
@@ -369,6 +378,8 @@ class MockHelpRepository(private val db: MockDatabase) : HelpRepository {
         transition(requestId, from = HelpStatus.ACEITE, to = HelpStatus.DEVOLVIDO_SOLICITANTE, title = "Ajuda devolvida ao solicitante") {
             "${it.ajudador} devolveu os equipamentos a ${it.solicitante}"
         }
+
+    override suspend fun awaitConclusion(requestId: String) = awaitCancellation()
 
     private suspend fun transition(
         requestId: String,

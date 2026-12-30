@@ -37,7 +37,9 @@ fun ErrosScreen() {
             GkBanner(tone = GkBannerTone.WARNING, title = "Sem ligação", message = "Está offline. Algumas acções (repasse online, sincronização) ficam indisponíveis.")
             Spacer(Modifier.height(12.dp))
         }
-        if (offline || expired) {
+        if (expired && !state.simulated) {
+            // Nada a acrescentar: basta voltar a entrar.
+        } else if (offline || expired) {
             GkBanner(tone = GkBannerTone.INFO, title = "A mostrar dados em cache", message = "Os dados apresentados podem não estar actualizados até a ligação ser reposta.")
         } else {
             GkBanner(tone = GkBannerTone.SUCCESS, title = "Tudo em ordem", message = "Ligado ao servidor central e com sessão válida.")
@@ -56,6 +58,6 @@ fun ErrosScreen() {
             })
         }
         Spacer(Modifier.height(16.dp))
-        Text("Dica: use o Painel de simulação no Perfil para alternar online/offline e forçar uma sessão expirada.", style = AppType.caption)
+        if (state.simulated) Text("Dica: use o Painel de simulação no Perfil para alternar online/offline e forçar uma sessão expirada.", style = AppType.caption)
     }
 }

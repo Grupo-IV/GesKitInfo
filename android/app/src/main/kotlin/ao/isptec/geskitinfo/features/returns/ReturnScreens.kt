@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import ao.isptec.geskitinfo.core.ui.GkButton
 import ao.isptec.geskitinfo.core.ui.GkButtonVariant
 import ao.isptec.geskitinfo.core.ui.GkDetailSection
 import ao.isptec.geskitinfo.core.ui.GkHeader
+import ao.isptec.geskitinfo.core.ui.GkLoading
 import ao.isptec.geskitinfo.core.ui.GkScreenScaffold
 import ao.isptec.geskitinfo.core.ui.GkSuccessView
 import ao.isptec.geskitinfo.core.ui.LoadContent
@@ -41,6 +43,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DevolverScreen(requestId: String) {
     val nav = LocalNavigator.current
+    val state = LocalAppState.current
     val scope = rememberCoroutineScope()
     val repo = remember { sl<RequestRepository>() }
     val location = remember { sl<LocationService>() }
@@ -67,6 +70,13 @@ fun DevolverScreen(requestId: String) {
                 GkBanner(message = it, tone = GkBannerTone.DANGER)
             }
             Spacer(Modifier.height(16.dp))
+            if (!state.simulated) {
+                LaunchedEffect(r.id) {
+                    repo.awaitReturn(r.id).fold(ok = { nav.replace(AppRoute.DevolucaoRegistada(it.id)) }, err = { error = it })
+                }
+                GkLoading(message = "À espera da recepção pelo técnico…")
+                return@LoadContent
+            }
             Text("Para a demonstração, pode simular a recepção pelo técnico:", style = AppType.caption)
             Spacer(Modifier.height(12.dp))
             GkButton(

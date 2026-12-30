@@ -76,7 +76,7 @@ fun ComporPedidoScreen(requestId: String? = null) {
     val requests = remember { sl<RequestRepository>() }
     val c = rememberRetained("compor") { ComporPedidoController(sl<EquipmentRepository>()) }
     var busy by remember { mutableStateOf(false) }
-    val solicitantes by rememberLoad(state.displayName) { sl<UserRepository>().colleagues(exceptName = state.displayName) }
+    val solicitantes by rememberLoad(state.displayName) { if (state.simulated) sl<UserRepository>().colleagues(exceptName = state.displayName) else emptyList() }
     // Só da primeira vez: ao voltar da leitura (C1c) mantêm-se as alterações por gravar.
     val editing by rememberLoad(requestId) {
         if (requestId != null && c.pendingRequestId == null) {
@@ -86,6 +86,9 @@ fun ComporPedidoScreen(requestId: String? = null) {
         }
     }
     val editingId = c.pendingRequestId ?: requestId
+    val editingCode = c.pendingCode.orEmpty()
+    // Com servidor, o solicitante é quem ler o código do pedido; não se escolhe aqui.
+    val picksRequester = state.simulated
     val list = solicitantes.readyValue.orEmpty()
     val who = list.firstOrNull { it.name == c.solicitanteName } ?: if (editingId == null && c.solicitanteName == null) list.firstOrNull() else null
 
@@ -104,31 +107,28 @@ fun ComporPedidoScreen(requestId: String? = null) {
           try {
             val pending = c.pendingRequestId
             if (ownName) {
-                val id = if (pending != null) {
-                    requests.updateEquipment(pending, c.codes, c.summary).getOrThrow()
-                    requests.takeOverOwnName(pending, state.displayName, state.department).getOrThrow().id
-                } else {
-                    val r = requests.registerNew(state.displayName, state.department, state.displayName, c.codes, c.summary, ownName = true)
-                    requests.confirmPickup(r.id)
-                    r.id
-                }
+                val r = if (pending != null) requests.updateEquipment(pending, c.codes, c.summary).getOrThrow()
+                else requests.registerNew(state.displayName, state.department, state.displayName, c.codes, c.summary, ownName = true).getOrThrow()
+                // Já ficou registado: se o passo seguinte falhar, não se cria outro pedido.
+                c.markSaved(r)
+                val id = requests.takeOverOwnName(r.id, state.displayName, state.department).getOrThrow().id
                 nav.replace(AppRoute.Comprovativo(id, emNomeProprio = true))
             } else {
-                val id = if (pending != null) {
-                    requests.updateEquipment(pending, c.codes, c.summary).getOrThrow().id
+                val r = if (pending != null) {
+                    requests.updateEquipment(pending, c.codes, c.summary).getOrThrow()
                 } else {
-                    val requester = checkNotNull(who) { "Escolha o solicitante do pedido." }
-                    c.solicitanteName = requester.name
+                    check(!picksRequester || who != null) { "Escolha o solicitante do pedido." }
+                    c.solicitanteName = who?.name
                     requests.registerNew(
-                        requesterName = requester.name,
-                        requesterDepartment = requester.department,
+                        requesterName = who?.name.orEmpty(),
+                        requesterDepartment = who?.department.orEmpty(),
                         technicianName = state.displayName,
                         equipmentCodes = c.codes,
                         summary = c.summary,
-                    ).id
+                    ).getOrThrow()
                 }
-                c.pendingRequestId = id
-                nav.push(AppRoute.PedidoRegistado(id))
+                c.markSaved(r)
+                nav.push(AppRoute.PedidoRegistado(r.id))
             }
           } catch (e: IllegalStateException) {
             // Ex.: o solicitante confirmou entretanto. Mantém-se o pedido em edição:
@@ -140,12 +140,12 @@ fun ComporPedidoScreen(requestId: String? = null) {
     }
 
     GkScreenScaffold(
-        header = { GkHeader("Compor pedido", if (editingId != null) "A alterar o pedido #$editingId" else "Registo de levantamento (F3)") },
+        header = { GkHeader("Compor pedido", if (editingId != null) "A alterar o pedido $editingCode" else "Registo de levantamento (F3)") },
         scrollable = false,
         footer = {
             GkButton(
-                if (busy) "A registar…" else if (editingId != null) "Actualizar pedido #$editingId" else "Registar levantamento",
-                onClick = if (busy || c.isEmpty || (editingId == null && who == null)) null else ({ register(ownName = false) }),
+                if (busy) "A registar…" else if (editingId != null) "Actualizar pedido $editingCode" else "Registar levantamento",
+                onClick = if (busy || c.isEmpty || (picksRequester && editingId == null && who == null)) null else ({ register(ownName = false) }),
             )
             GkButton("Levantar em nome próprio", variant = GkButtonVariant.NEUTRAL, onClick = if (busy || c.isEmpty) null else ({ register(ownName = true) }))
         },
@@ -153,7 +153,7 @@ fun ComporPedidoScreen(requestId: String? = null) {
         LoadContent(editing) {
             GkBanner(tone = GkBannerTone.INFO, message = "Leia o código de cada equipamento pedido pelo solicitante. Pode adicionar, remover ou ver detalhes.")
             Spacer(Modifier.height(14.dp))
-            GkDropdown(
+            if (picksRequester) GkDropdown(
                 label = "Solicitante",
                 items = list,
                 value = who,
@@ -163,7 +163,7 @@ fun ComporPedidoScreen(requestId: String? = null) {
                 itemLabel = { "${it.name} • ${it.department}" },
                 enabled = editingId == null && !busy,
             )
-            Spacer(Modifier.height(12.dp))
+            if (picksRequester) Spacer(Modifier.height(12.dp))
             GkButton(
                 "+ Ler equipamento",
                 icon = Icons.Rounded.QrCodeScanner,
@@ -228,9 +228,24 @@ fun PedidoRegistadoScreen(requestId: String) {
                 GkButton("Ver comprovativo", onClick = { nav.backToShellAndPush(AppRoute.TecnicoShell, AppRoute.Comprovativo(r.id, r.byTechnicianOwnName)) })
                 return@LoadContent
             }
+            if (!r.isActive) {
+                GkBanner(tone = GkBannerTone.WARNING, title = "Pedido ${r.status.label.lowercase()}", message = "O código já não é válido e os equipamentos ficaram disponíveis. Registe um pedido novo.")
+                Spacer(Modifier.height(16.dp))
+                GkButton("Voltar ao início", onClick = { nav.backToShell(AppRoute.TecnicoShell) })
+                return@LoadContent
+            }
+            if (!state.simulated) {
+                // Actualiza-se sozinho quando o solicitante confirmar (ou recusar, ou o código expirar).
+                LaunchedEffect(r.version) {
+                    repo.awaitPickup(r.id).fold(
+                        ok = { if (it.pickedUp) nav.backToShellAndPush(AppRoute.TecnicoShell, AppRoute.Comprovativo(it.id, it.byTechnicianOwnName)) else refresh++ },
+                        err = { error = it },
+                    )
+                }
+            }
             GkBanner(
                 tone = GkBannerTone.INFO,
-                title = "Para ${r.requesterName} • ${r.equipmentCodes.size} equipamento(s)",
+                title = (if (state.simulated) "Para ${r.requesterName}" else "À espera do solicitante") + " • ${r.equipmentCodes.size} equipamento(s)",
                 message = "O solicitante lê este código em \"Levantar\" para confirmar o levantamento.",
             )
             error?.let {
@@ -240,7 +255,7 @@ fun PedidoRegistadoScreen(requestId: String) {
             Spacer(Modifier.height(16.dp))
             Text("Enquanto não houver registo de levantamento, pode ainda:", style = AppType.caption)
             Spacer(Modifier.height(12.dp))
-            GkButton(
+            if (state.simulated) GkButton(
                 "Simular: solicitante confirmou",
                 onClick = if (busy) null else ({
                     busy = true
@@ -253,7 +268,7 @@ fun PedidoRegistadoScreen(requestId: String) {
                     }
                 }),
             )
-            Spacer(Modifier.height(10.dp))
+            if (state.simulated) Spacer(Modifier.height(10.dp))
             GkButton("Adicionar mais equipamentos", variant = GkButtonVariant.NEUTRAL, onClick = if (busy) null else ({ nav.pop() }))
             Spacer(Modifier.height(10.dp))
             GkButton(

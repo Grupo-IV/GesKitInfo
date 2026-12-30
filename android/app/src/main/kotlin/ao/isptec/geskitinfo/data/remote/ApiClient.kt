@@ -29,23 +29,33 @@ class ApiClient(
     @Volatile
     var sessionId: String? = null
 
+    /** Chamado quando o servidor diz que a sessão deixou de ser válida. */
+    var onSessionInvalid: () -> Unit = {}
+
     /** Envia a mensagem e converte a resposta; [parse] recebe o envelope (vazio num 204). */
-    suspend fun <T> call(method: String, path: String, body: JSONObject? = null, parse: (JSONObject) -> T): GkResult<T> =
+    suspend fun <T> call(
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        readTimeoutMs: Int = this.readTimeoutMs,
+        parse: (JSONObject) -> T,
+    ): GkResult<T> =
         withContext(Dispatchers.IO) {
             // O servidor dispensa o identificador (e não o reconhece) em /sessoes.
             val requestId = if (method != "GET" && !path.startsWith("/sessoes")) UUID.randomUUID().toString() else null
             val repeatable = method == "GET" || requestId != null
             try {
                 val (status, text) = try {
-                    send(method, path, body, requestId)
+                    send(method, path, body, requestId, readTimeoutMs)
                 } catch (e: ConnectException) {
                     throw e
                 } catch (e: IOException) {
                     // Repetir é seguro: com o mesmo X-Request-Id o servidor não executa duas vezes.
-                    if (repeatable) send(method, path, body, requestId) else throw e
+                    if (repeatable) send(method, path, body, requestId, readTimeoutMs) else throw e
                 }
                 val envelope = if (text.isBlank()) JSONObject() else JSONObject(text)
-                if (status in 200..299) GkResult.Ok(parse(envelope)) else envelope.toError()
+                if (status in 200..299) GkResult.Ok(parse(envelope))
+                else envelope.toError().also { if (it.code == "SESSAO_INVALIDA") onSessionInvalid() }
             } catch (_: SocketTimeoutException) {
                 GkResult.Err("O servidor demorou demasiado a responder. Tente novamente.", NETWORK_ERROR)
             } catch (_: IOException) {
@@ -55,7 +65,7 @@ class ApiClient(
             }
         }
 
-    private fun send(method: String, path: String, body: JSONObject?, requestId: String?): Pair<Int, String> {
+    private fun send(method: String, path: String, body: JSONObject?, requestId: String?, readTimeoutMs: Int): Pair<Int, String> {
         val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method

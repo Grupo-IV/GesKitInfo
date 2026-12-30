@@ -118,6 +118,7 @@ data class TransferArgs(
     val mode: TransferNavMode = TransferNavMode.ONLINE,
     /** Destinatário do repasse (quando já escolhido). */
     val toUser: String? = null,
+    val toUserId: String? = null,
 )
 
 /** Entrega em nome (R3/R3s): ao DTI ou de volta ao solicitante. */

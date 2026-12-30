@@ -46,6 +46,7 @@ import ao.isptec.geskitinfo.data.models.Reminder
 import ao.isptec.geskitinfo.data.models.ReminderLevel
 import ao.isptec.geskitinfo.data.repositories.ReminderRepository
 import ao.isptec.geskitinfo.data.repositories.RequestRepository
+import ao.isptec.geskitinfo.features.common.isMine
 import ao.isptec.geskitinfo.services.LocationService
 import ao.isptec.geskitinfo.state.LocalAppState
 
@@ -66,7 +67,7 @@ fun LembretesScreen(inShell: Boolean = false) {
     val load by rememberLoad(state.displayName, state.simLocation) {
         val now = AppClock.now()
         val mine = sl<RequestRepository>().listForResponsible(state.displayName)
-            .filter { it.isActive && it.responsible == state.displayName }
+            .filter { it.isActive && it.isMine(state) }
         val seeded = sl<ReminderRepository>().all().associateBy { it.requestId }
         mine.map { r ->
             val atrasada = r.deliveryStatusAt(now) == DeliveryStatus.ATRASADA

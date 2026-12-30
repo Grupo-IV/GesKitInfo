@@ -9,7 +9,7 @@ import ao.isptec.geskitinfo.data.repositories.AuthRepository
 import org.json.JSONObject
 
 /** Registo, login e logout no servidor central (M1, M2, M4 e M6). */
-class RemoteAuthRepository(private val api: ApiClient, private val device: String) : AuthRepository {
+class RemoteAuthRepository(private val api: ApiClient, private val areas: Areas, private val device: String) : AuthRepository {
     override suspend fun departments(): GkResult<List<Department>> = api.call("GET", "/areas") { r ->
         val areas = r.getJSONObject("dados").getJSONArray("areas")
         List(areas.length()) { i -> areas.getJSONObject(i).let { Department(it.getString("id"), it.getString("nome")) } }
@@ -35,8 +35,8 @@ class RemoteAuthRepository(private val api: ApiClient, private val device: Strin
         val session = result.valueOrNull ?: return result
         api.sessionId = session.sessionId
         // O servidor devolve o id da área; sem o nome, o id chega para continuar.
-        val area = departments().valueOrNull?.firstOrNull { it.id == session.user.department }
-        return GkResult.Ok(if (area == null) session else session.copy(user = session.user.copy(department = area.name)))
+        val area = areas.names()[session.user.department]
+        return GkResult.Ok(if (area == null) session else session.copy(user = session.user.copy(department = area)))
     }
 
     override suspend fun register(email: String, departmentId: String, password: String): GkResult<Session> {

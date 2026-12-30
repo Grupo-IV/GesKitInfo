@@ -183,9 +183,13 @@ fun DetalheLocalScreen(locationId: String) {
                         TextButton(onClick = {
                             askDelete = false
                             scope.launch {
-                                repo.remove(zone.id)
-                                messenger.show("Local eliminado.")
-                                nav.pop()
+                                repo.remove(zone.id).fold(
+                                    ok = {
+                                        messenger.show("Local eliminado.")
+                                        nav.pop()
+                                    },
+                                    err = messenger::show,
+                                )
                             }
                         }) { Text("Eliminar", color = AppColors.danger) }
                     },
@@ -238,9 +242,14 @@ fun RegistarLocalScreen() {
             LocationZone(id, name.trim(), LocationKind.WIFI_BLE, wifiIds = ids, createdBy = state.displayName)
         }
         scope.launch {
-            sl<LocationRepository>().add(zone)
-            messenger.show("Local registado.")
-            nav.pop()
+            sl<LocationRepository>().add(zone).fold(
+                ok = {
+                    messenger.show("Local registado.")
+                    nav.pop()
+                },
+                err = { error = it },
+            )
+            busy = false
         }
     }
 

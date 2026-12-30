@@ -64,6 +64,7 @@ import ao.isptec.geskitinfo.data.models.HelpStatus
 import ao.isptec.geskitinfo.data.models.LoanRequest
 import ao.isptec.geskitinfo.data.repositories.HelpRepository
 import ao.isptec.geskitinfo.data.repositories.RequestRepository
+import ao.isptec.geskitinfo.features.common.isMine
 import ao.isptec.geskitinfo.features.shell.ShellTab
 import ao.isptec.geskitinfo.services.LocationService
 import ao.isptec.geskitinfo.services.NotificationService
@@ -90,7 +91,7 @@ fun InicioSolicitanteScreen(selectTab: (Int) -> Unit) {
         val helps = sl<HelpRepository>().forAjudador(state.displayName)
         // Só conta como "pendente" o que está activo e sob a minha responsabilidade.
         HomeData(
-            pending = all.filter { it.isActive && it.responsible == state.displayName },
+            pending = all.filter { it.isActive && it.isMine(state) },
             helpsToDo = helps.count { it.status == HelpStatus.PENDENTE || it.status == HelpStatus.ACEITE },
         )
     }
