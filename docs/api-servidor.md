@@ -22,7 +22,7 @@ são a proposta do servidor para a recepção, F4 a F8, a ajuda e a segurança, 
 | M1 | `GET /areas` | — | 200 `{areas[]}` | |
 | M2 | `POST /utilizadores` | `email, area, palavraPasse, nome?` | 201 `{id, perfil}` | 400 `DADOS_INVALIDOS` (`campos[]`) · 409 `EMAIL_EXISTE` |
 | M3 | `POST /utilizadores/google` | `idToken, area, dispositivo?` | 201 como M4 | 401 `TOKEN_INVALIDO` · 403 `DOMINIO` · 409 `EMAIL_EXISTE` · 503 `GOOGLE_NAO_CONFIGURADO` |
-| M4 | `POST /sessoes` | `email, palavraPasse, dispositivo?` | 201 `{sessionId, perfil, id, nome, area, expiraEm}` | 401 `CREDENCIAIS_INVALIDAS` · 429 `TENTATIVAS_EXCEDIDAS` (`tentarApos`) |
+| M4 | `POST /sessoes` | `email, palavraPasse, dispositivo?` | 201 `{sessionId, perfil, id, nome, email, area, expiraEm}` | 401 `CREDENCIAIS_INVALIDAS` · 429 `TENTATIVAS_EXCEDIDAS` (`tentarApos`) |
 | M5 | `POST /sessoes/google` | `idToken, dispositivo?` | 201 como M4 | 404 `CONTA_INEXISTENTE` · 401 · 403 · 503 |
 | M6 | `DELETE /sessoes/actual` | — | 204 sempre | |
 | M26 | `GET /utilizadores` | — | 200 `[{id, nome, area}]` (colegas) | |
