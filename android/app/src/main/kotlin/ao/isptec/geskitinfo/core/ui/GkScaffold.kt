@@ -94,7 +94,7 @@ fun GkScreenScaffold(
             if (scrollable) {
                 Column(bodyModifier.verticalScroll(rememberScrollState()).padding(bodyPadding)) {
                     content()
-                    if (footer == null) Spacer(Modifier.height(navReserve).navigationBarsPadding())
+                    if (footer == null) Spacer(Modifier.navigationBarsPadding().height(navReserve))
                 }
             } else {
                 Column(
