@@ -3,7 +3,8 @@ package ao.isptec.geskitinfo.data.repositories_mock
 import ao.isptec.geskitinfo.core.utils.AppClock
 import ao.isptec.geskitinfo.core.utils.GkResult
 import ao.isptec.geskitinfo.data.mock.MockDatabase
-import ao.isptec.geskitinfo.data.mock.MockSeed
+import ao.isptec.geskitinfo.data.models.Department
+import ao.isptec.geskitinfo.data.models.Departments
 import ao.isptec.geskitinfo.data.models.Equipment
 import ao.isptec.geskitinfo.data.models.HelpDelegation
 import ao.isptec.geskitinfo.data.models.HelpStatus
@@ -50,14 +51,14 @@ class MockAuthRepository(private val db: MockDatabase) : AuthRepository {
         return GkResult.Ok(newSession(user))
     }
 
-    override suspend fun register(email: String, department: String, password: String): GkResult<Session> {
+    override suspend fun register(email: String, departmentId: String, password: String): GkResult<Session> {
         serverDelay()
         if (db.userByEmail(email) != null) return GkResult.Err("Já existe uma conta com este email.")
         val user = User(
             id = "u-${email.trim().lowercase().hashCode()}",
             name = nameFromEmail(email),
             email = email.trim().lowercase(),
-            department = department,
+            department = Departments.all.firstOrNull { it.id == departmentId }?.name ?: departmentId,
             role = UserRole.SOLICITANTE, // perfil atribuído pelo servidor
             password = password,
         )
@@ -65,14 +66,9 @@ class MockAuthRepository(private val db: MockDatabase) : AuthRepository {
         return GkResult.Ok(newSession(user))
     }
 
-    override suspend fun loginWithGoogle(): GkResult<Session> {
+    override suspend fun departments(): GkResult<List<Department>> {
         serverDelay()
-        return GkResult.Ok(newSession(MockSeed.ana))
-    }
-
-    override suspend fun loginAsDemo(role: UserRole): GkResult<Session> {
-        serverDelay()
-        return GkResult.Ok(newSession(if (role == UserRole.TECNICO) MockSeed.manuel else MockSeed.ana))
+        return GkResult.Ok(Departments.all)
     }
 
     override suspend fun logout() = serverDelay()

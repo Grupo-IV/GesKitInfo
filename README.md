@@ -28,6 +28,22 @@ cd android
 ./gradlew testDebugUnitTest      # testes das regras de negócio (repositórios mock)
 ```
 
+### Com o servidor central
+
+O registo, o login e o logout já usam o servidor; as outras funções continuam simuladas (issue #23).
+Arranque-o antes de abrir a app (ver [servidor/README.md](servidor/README.md)):
+
+```bash
+cd servidor
+./gradlew bootRun --args='--spring.profiles.active=demo'
+```
+
+| Onde corre a app | Como compilar |
+|---|---|
+| Emulador | `./gradlew installDebug` (usa `http://10.0.2.2:8080`) |
+| Telemóvel por USB | `adb reverse tcp:8080 tcp:8080` e `./gradlew installDebug -Pgeskitinfo.servidor=http://localhost:8080` |
+| Sem servidor, tudo simulado | `./gradlew installDebug -Pgeskitinfo.servidor=` |
+
 No Android Studio: **File → Open → `android/`** e correr a configuração `app`.
 
 ## Contas de demonstração

@@ -1,6 +1,7 @@
 package ao.isptec.geskitinfo.data.repositories
 
 import ao.isptec.geskitinfo.core.utils.GkResult
+import ao.isptec.geskitinfo.data.models.Department
 import ao.isptec.geskitinfo.data.models.Equipment
 import ao.isptec.geskitinfo.data.models.HelpDelegation
 import ao.isptec.geskitinfo.data.models.LoanRequest
@@ -11,18 +12,16 @@ import ao.isptec.geskitinfo.data.models.Session
 import ao.isptec.geskitinfo.data.models.Transfer
 import ao.isptec.geskitinfo.data.models.TransferMode
 import ao.isptec.geskitinfo.data.models.User
-import ao.isptec.geskitinfo.data.models.UserRole
 
-/** Autenticação (F1, F2). Implementação real virá na Etapa 3. */
+/** Autenticação (F1, F2). */
 interface AuthRepository {
     suspend fun login(email: String, password: String): GkResult<Session>
-    suspend fun register(email: String, department: String, password: String): GkResult<Session>
 
-    /** Registo/login via Google Credential Manager (simulado) — A3. */
-    suspend fun loginWithGoogle(): GkResult<Session>
+    /** Cria a conta e entra logo com ela. */
+    suspend fun register(email: String, departmentId: String, password: String): GkResult<Session>
 
-    /** Atalho de demonstração: entrar como um perfil pré-definido. */
-    suspend fun loginAsDemo(role: UserRole): GkResult<Session>
+    /** Áreas do ISPTEC disponíveis no registo. */
+    suspend fun departments(): GkResult<List<Department>>
     suspend fun logout()
 }
 

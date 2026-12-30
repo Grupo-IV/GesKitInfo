@@ -13,6 +13,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+
+        // Servidor central. 10.0.2.2 é o computador visto do emulador; vazio usa só dados simulados.
+        val servidor = providers.gradleProperty("geskitinfo.servidor").getOrElse("http://10.0.2.2:8080")
+        buildConfigField("String", "SERVIDOR_URL", "\"$servidor\"")
     }
 
     buildTypes {
@@ -30,6 +34,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -54,4 +59,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    // O org.json do Android só existe no dispositivo; nos testes locais usa-se a versão de referência.
+    testImplementation("org.json:json:20250517")
 }

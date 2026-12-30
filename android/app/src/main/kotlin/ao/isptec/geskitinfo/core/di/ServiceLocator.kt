@@ -1,6 +1,10 @@
 package ao.isptec.geskitinfo.core.di
 
+import android.os.Build
+import ao.isptec.geskitinfo.BuildConfig
 import ao.isptec.geskitinfo.data.mock.MockDatabase
+import ao.isptec.geskitinfo.data.remote.ApiClient
+import ao.isptec.geskitinfo.data.remote.RemoteAuthRepository
 import ao.isptec.geskitinfo.data.repositories.AuthRepository
 import ao.isptec.geskitinfo.data.repositories.EquipmentRepository
 import ao.isptec.geskitinfo.data.repositories.HelpRepository
@@ -35,7 +39,7 @@ import kotlin.reflect.KClass
  * Registo de dependências muito simples (sem bibliotecas de injecção).
  *
  * Permite trocar as implementações *mock* por reais nas etapas seguintes,
- * alterando apenas o registo em [registerMocks].
+ * alterando apenas o registo em [registerServices].
  */
 object ServiceLocator {
     @PublishedApi
@@ -59,10 +63,18 @@ object ServiceLocator {
 inline fun <reified T : Any> sl(): T = ServiceLocator.get()
 
 /**
- * Regista as implementações **simuladas**. Para passar aos serviços reais
- * (Etapas 3–5), basta trocar o que se regista aqui — as telas não mudam.
+ * Regista os repositórios e serviços da app. O que já está ligado ao servidor
+ * central substitui a versão simulada; o resto continua simulado (issue #23).
  */
-fun registerMocks(state: AppState, messenger: UiMessenger) {
+fun registerServices(state: AppState, messenger: UiMessenger) {
+    registerMocks(state, messenger)
+    if (BuildConfig.SERVIDOR_URL.isBlank()) return
+    val api = ApiClient(BuildConfig.SERVIDOR_URL)
+    ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
+}
+
+/** Implementações **simuladas** de todos os repositórios e serviços. */
+private fun registerMocks(state: AppState, messenger: UiMessenger) {
     ServiceLocator.reset()
     val db = MockDatabase()
     ServiceLocator.register(db)

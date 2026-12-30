@@ -6,7 +6,8 @@ package ao.isptec.geskitinfo.core.utils
  */
 sealed class GkResult<out T> {
     data class Ok<out T>(val value: T) : GkResult<T>()
-    data class Err(val message: String) : GkResult<Nothing>()
+    /** [code]: motivo exacto devolvido pelo servidor (ex.: `EMAIL_EXISTE`), se houver. */
+    data class Err(val message: String, val code: String? = null) : GkResult<Nothing>()
 
     val isOk: Boolean get() = this is Ok
     val valueOrNull: T? get() = (this as? Ok)?.value
