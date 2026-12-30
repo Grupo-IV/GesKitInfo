@@ -100,3 +100,17 @@ A delegação passa a nascer **PENDENTE** (aguarda aceitação) em vez de logo a
 liberta o lugar de Ajudador (regra "máx. 1 Ajudador activo por pedido"). Para a demonstração
 num só dispositivo, R1 tem "Simular: Ajudador aceitou"; com duas contas, entra-se como
 **Carlos Silva**, que já tem um pedido de ajuda da Mariana (#0120) por aceitar.
+
+## D9 · Cliente do servidor atrás dos mesmos repositórios
+
+Como previsto em D3, os repositórios `Remote*` (`data/remote/`) substituem os *mock* no `ServiceLocator`
+quando há `SERVIDOR_URL`. Sem URL, a app continua toda simulada, com o "agora" fixo de D5.
+
+- **Versão do pedido:** a app envia a última versão que mostrou. Se o técnico mudar o pedido entretanto,
+  o servidor recusa (`PEDIDO_ALTERADO`) e a tela mostra a lista nova antes de se confirmar outra vez.
+- **Antes do levantamento** o solicitante só vê o pedido pelo código; a app guarda essa leitura apenas
+  para a sessão que a fez.
+- **Esperas:** o técnico sabe do levantamento por *long polling* (M12); a devolução, o repasse e a
+  ajuda são consultados de 3 em 3 segundos.
+- **Entrega pelo Ajudador:** é o técnico quem a regista, ao ler o código do pedido (M15b).
+- Os botões "Simular…" só aparecem no modo simulado.
