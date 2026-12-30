@@ -33,7 +33,7 @@ cd android
 Contas, pedidos, devoluções, histórico, locais, repasse online e ajuda usam o servidor. Ainda não:
 
 - a posição enviada ao servidor é a escolhida em **Perfil → Simulação** (#42);
-- os códigos escrevem-se à mão, sem câmara (#43), e "Entrar com Google" não usa uma conta Google real (#41);
+- os códigos escrevem-se à mão, sem câmara (#43);
 - o repasse offline só existe no modo simulado, até haver Wi-Fi Direct (#27).
 
 Arranque-o antes de abrir a app (ver [servidor/README.md](servidor/README.md)):
@@ -48,6 +48,22 @@ cd servidor
 | Emulador | `./gradlew installDebug` (usa `http://10.0.2.2:8080`) |
 | Telemóvel por USB | `adb reverse tcp:8080 tcp:8080` e `./gradlew installDebug -Pgeskitinfo.servidor=http://localhost:8080` |
 | Sem servidor, tudo simulado | `./gradlew installDebug -Pgeskitinfo.servidor=` |
+
+#### Entrar com Google
+
+Precisa de um projecto na [Google Cloud](https://console.cloud.google.com/apis/credentials) com dois IDs de cliente OAuth:
+
+1. **Android**: pacote `ao.isptec.geskitinfo` e o SHA-1 da chave que assina a app (`./gradlew signingReport`).
+   Cada computador tem a sua chave de debug, por isso cada SHA-1 precisa de um ID de cliente.
+2. **Aplicação Web**: é este ID que a app e o servidor usam, e tem de ser o mesmo nos dois.
+
+```bash
+./gradlew installDebug -Pgeskitinfo.google=ID_WEB        # em android/, com as outras opções
+./gradlew bootRun --args='--spring.profiles.active=demo --geskitinfo.google-client-id=ID_WEB'   # em servidor/
+```
+
+O dispositivo precisa dos serviços Google Play e de uma conta `@isptec.co.ao`; as outras são recusadas.
+Sem ID configurado, o botão mostra um aviso e o acesso com palavra-passe continua a funcionar.
 
 Os testes dos fluxos completos precisam do servidor acabado de arrancar no perfil `demo`; sem a variável, são ignorados:
 

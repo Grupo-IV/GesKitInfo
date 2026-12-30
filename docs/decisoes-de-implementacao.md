@@ -114,3 +114,13 @@ quando há `SERVIDOR_URL`. Sem URL, a app continua toda simulada, com o "agora" 
   ajuda são consultados de 3 em 3 segundos.
 - **Entrega pelo Ajudador:** é o técnico quem a regista, ao ler o código do pedido (M15b).
 - Os botões "Simular…" só aparecem no modo simulado.
+
+## D10 · Entrar com Google pelo Credential Manager
+
+O enunciado prevê o Google Credential Manager no registo (F1). A app usa `androidx.credentials` e a
+biblioteca `googleid`, da Google: são a única excepção a D2.
+
+- **A app não decide nada:** obtém o ID token e envia-o; o servidor verifica assinatura, destinatário,
+  validade e domínio.
+- **Primeiro acesso:** o servidor responde `CONTA_INEXISTENTE`, a app pede a área e regista (M3).
+- **Modo simulado:** continua a lista de contas de demonstração, sem Google.
