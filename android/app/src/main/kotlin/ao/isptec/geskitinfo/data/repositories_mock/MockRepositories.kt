@@ -67,6 +67,15 @@ class MockAuthRepository(private val db: MockDatabase) : AuthRepository {
         return GkResult.Ok(newSession(user))
     }
 
+    // Simulado: o "ID token" é o próprio email da conta escolhida.
+    override suspend fun loginWithGoogle(idToken: String): GkResult<Session> {
+        serverDelay()
+        val user = db.userByEmail(idToken) ?: return GkResult.Err("Conta ainda não registada.", "CONTA_INEXISTENTE")
+        return GkResult.Ok(newSession(user))
+    }
+
+    override suspend fun registerWithGoogle(idToken: String, departmentId: String) = register(idToken, departmentId, password = "")
+
     override suspend fun departments(): GkResult<List<Department>> {
         serverDelay()
         return GkResult.Ok(Departments.all)

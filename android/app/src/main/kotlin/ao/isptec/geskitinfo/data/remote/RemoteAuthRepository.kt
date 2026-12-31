@@ -8,7 +8,7 @@ import ao.isptec.geskitinfo.data.models.UserRole
 import ao.isptec.geskitinfo.data.repositories.AuthRepository
 import org.json.JSONObject
 
-/** Registo, login e logout no servidor central (M1, M2, M4 e M6). */
+/** Registo, login e logout no servidor central (M1 a M6). */
 class RemoteAuthRepository(private val api: ApiClient, private val areas: Areas, private val device: String) : AuthRepository {
     override suspend fun departments(): GkResult<List<Department>> = api.call("GET", "/areas") { r ->
         val areas = r.getJSONObject("dados").getJSONArray("areas")
@@ -18,14 +18,25 @@ class RemoteAuthRepository(private val api: ApiClient, private val areas: Areas,
     override suspend fun login(email: String, password: String): GkResult<Session> {
         if (email.isBlank() || password.isBlank()) return GkResult.Err("Preencha o email e a palavra-passe.")
         val body = JSONObject().put("email", email).put("palavraPasse", password).put("dispositivo", device)
-        val result = api.call("POST", "/sessoes", body) { r ->
+        return openSession("/sessoes", body)
+    }
+
+    override suspend fun loginWithGoogle(idToken: String): GkResult<Session> =
+        openSession("/sessoes/google", JSONObject().put("idToken", idToken).put("dispositivo", device))
+
+    override suspend fun registerWithGoogle(idToken: String, departmentId: String): GkResult<Session> =
+        openSession("/utilizadores/google", JSONObject().put("idToken", idToken).put("area", departmentId).put("dispositivo", device))
+
+    /** Mensagens que devolvem uma sessão nova: M3, M4 e M5 têm a mesma resposta. */
+    private suspend fun openSession(path: String, body: JSONObject): GkResult<Session> {
+        val result = api.call("POST", path, body) { r ->
             val d = r.getJSONObject("dados")
             Session(
                 sessionId = d.getString("sessionId"),
                 user = User(
                     id = d.getString("id"),
                     name = d.getString("nome"),
-                    email = email.trim().lowercase(),
+                    email = d.getString("email"),
                     department = d.getString("area"),
                     role = UserRole.valueOf(d.getString("perfil")),
                     password = "",

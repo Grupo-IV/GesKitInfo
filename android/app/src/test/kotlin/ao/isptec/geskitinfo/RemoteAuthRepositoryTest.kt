@@ -62,7 +62,7 @@ class RemoteAuthRepositoryTest {
 
     private val areas = 200 to """{"ok":true,"dados":{"areas":[{"id":"det-ei","nome":"DET — Engenharia Informática"}]}}"""
     private val session = 201 to
-        """{"ok":true,"dados":{"sessionId":"sid-1","perfil":"TECNICO","id":"u-1","nome":"Manuel Lopes","area":"det-ei","expiraEm":"2026-12-30T10:00:00+01:00"}}"""
+        """{"ok":true,"dados":{"sessionId":"sid-1","perfil":"TECNICO","id":"u-1","nome":"Manuel Lopes","email":"manuel.lopes@isptec.co.ao","area":"det-ei","expiraEm":"2026-12-30T10:00:00+01:00"}}"""
 
     @Test
     fun `login guarda a sessao e logout envia-a ao servidor`() = runBlocking {
@@ -98,6 +98,24 @@ class RemoteAuthRepositoryTest {
         assertTrue(ApiClient(s.url).auth().register("novo@isptec.co.ao", "det-ei", "segredo12").isOk)
         assertTrue(s.requests[1].startsWith("POST /utilizadores"))
         assertEquals(s.header(0, "X-Request-Id"), s.header(1, "X-Request-Id"))
+    }
+
+    @Test
+    fun `primeiro acesso com Google regista na area e fica com sessao`() = runBlocking {
+        val s = start(404 to """{"ok":false,"erro":{"codigo":"CONTA_INEXISTENTE","mensagem":"Conta ainda não registada."}}""", session, areas)
+        val api = ApiClient(s.url)
+        val auth = api.auth()
+
+        assertEquals("CONTA_INEXISTENTE", (auth.loginWithGoogle("tok") as GkResult.Err).code)
+        assertNull(api.sessionId)
+
+        val user = auth.registerWithGoogle("tok", "det-ei").getOrThrow().user
+        assertEquals("DET — Engenharia Informática", user.department)
+        assertEquals("manuel.lopes@isptec.co.ao", user.email)
+        assertEquals("sid-1", api.sessionId)
+        assertTrue(s.requests[0].startsWith("POST /sessoes/google"))
+        assertTrue(s.requests[1].startsWith("POST /utilizadores/google"))
+        assertTrue(s.requests[1].contains("\"idToken\":\"tok\"") && s.requests[1].contains("\"area\":\"det-ei\""))
     }
 
     @Test

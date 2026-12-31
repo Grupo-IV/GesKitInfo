@@ -44,7 +44,7 @@ data class NovaAjudaDto(val ajudadorId: String?)
 
 data class AreaDto(val id: String, val nome: String)
 data class ContaDto(val id: String, val perfil: Perfil)
-data class SessaoDto(val sessionId: String, val perfil: Perfil, val id: String, val nome: String, val area: String, val expiraEm: OffsetDateTime)
+data class SessaoDto(val sessionId: String, val perfil: Perfil, val id: String, val nome: String, val email: String, val area: String, val expiraEm: OffsetDateTime)
 data class PessoaDto(val id: String, val nome: String, val area: String)
 data class ChaveRegistadaDto(val chaveId: String)
 data class LocalDto(val id: String, val nome: String, val tipo: TipoLocal, val lat: Double?, val lng: Double?, val raio: Int?, val ssids: List<String>, val criadoPor: String?)
@@ -89,7 +89,7 @@ data class AjudaRecebidaDto(val ajuda: AjudaDto, val pedido: PedidoResumoDto, va
 data class LembreteDto(val nivel: String, val titulo: String, val mensagem: String, val pedido: PedidoResumoDto)
 data class LembretesDto(val local: LocalDto?, val lembretes: List<LembreteDto>)
 
-internal fun SessaoAberta.dto() = SessaoDto(sid, utilizador.perfil, utilizador.id, utilizador.nome, utilizador.areaId, expiraEm.local())
+internal fun SessaoAberta.dto() = SessaoDto(sid, utilizador.perfil, utilizador.id, utilizador.nome, utilizador.email, utilizador.areaId, expiraEm.local())
 internal fun Utilizador.dto() = PessoaDto(id, nome, areaId)
 internal fun Local.dto() = LocalDto(id, nome, tipo, lat, lng, raio, ssids, criadoPor)
 internal fun Equipamento.dto() = EquipamentoDto(id, codigo, nome, tipo, categoria, descricao, numeroSerie, estado)

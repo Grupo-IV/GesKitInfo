@@ -21,6 +21,12 @@ interface AuthRepository {
     /** Cria a conta e entra logo com ela. */
     suspend fun register(email: String, departmentId: String, password: String): GkResult<Session>
 
+    /** Entra com o ID token da Google; `CONTA_INEXISTENTE` se ainda falta registar-se. */
+    suspend fun loginWithGoogle(idToken: String): GkResult<Session>
+
+    /** Primeiro acesso com Google: cria a conta na área escolhida e entra logo com ela. */
+    suspend fun registerWithGoogle(idToken: String, departmentId: String): GkResult<Session>
+
     /** Áreas do ISPTEC disponíveis no registo. */
     suspend fun departments(): GkResult<List<Department>>
     suspend fun logout()

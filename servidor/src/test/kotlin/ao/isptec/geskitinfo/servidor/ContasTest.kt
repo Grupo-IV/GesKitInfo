@@ -91,6 +91,7 @@ class ContasTest : TesteHttp() {
         val id = UUID.randomUUID().toString()
         val corpo = mapOf("idToken" to token, "area" to "DET")
         val criada = chamar("POST", "/utilizadores/google", corpo = corpo, requestId = id).exigir(201)
+        assertEquals("rita.sousa@isptec.co.ao", criada.dados["email"].asString())
         assertEquals(criada.corpo, chamar("POST", "/utilizadores/google", corpo = corpo, requestId = id).corpo)
         chamar("GET", "/pedidos", criada.dados["sessionId"].asString()).exigir(200)
         chamar("POST", "/sessoes/google", corpo = mapOf("idToken" to token)).exigir(201)

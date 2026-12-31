@@ -17,6 +17,10 @@ android {
         // Servidor central. 10.0.2.2 é o computador visto do emulador; vazio usa só dados simulados.
         val servidor = providers.gradleProperty("geskitinfo.servidor").getOrElse("http://10.0.2.2:8080")
         buildConfigField("String", "SERVIDOR_URL", "\"$servidor\"")
+
+        // ID de cliente OAuth do tipo "Aplicação Web", o mesmo de geskitinfo.google-client-id no servidor.
+        val google = providers.gradleProperty("geskitinfo.google").getOrElse("")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$google\"")
     }
 
     buildTypes {
@@ -45,7 +49,7 @@ kotlin {
 }
 
 dependencies {
-    // Apenas bibliotecas oficiais Android/Jetpack (ver D2).
+    // Apenas bibliotecas oficiais Android/Jetpack e da Google (ver D2 e D10).
     val composeBom = platform("androidx.compose:compose-bom:2026.04.01")
     implementation(composeBom)
 
@@ -57,6 +61,11 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Google Credential Manager, previsto no enunciado para o registo (F1).
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
     testImplementation("junit:junit:4.13.2")
     // O org.json do Android só existe no dispositivo; nos testes locais usa-se a versão de referência.
