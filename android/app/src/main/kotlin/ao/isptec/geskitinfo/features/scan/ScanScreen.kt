@@ -1,14 +1,22 @@
 package ao.isptec.geskitinfo.features.scan
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,8 +25,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import ao.isptec.geskitinfo.core.di.sl
 import ao.isptec.geskitinfo.core.navigation.AppRoute
 import ao.isptec.geskitinfo.core.navigation.LocalNavigator
@@ -72,6 +83,18 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Leitura real com a câmara (F3 · #43). No modo simulado mantém-se o "Simular leitura".
+    val context = LocalContext.current
+    val useCamera = !state.simulated
+    var hasCamera by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    var lastScanned by remember { mutableStateOf<String?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasCamera = it }
+    LaunchedEffect(useCamera) { if (useCamera && !hasCamera) permission.launch(Manifest.permission.CAMERA) }
+
     fun submit(raw: String) {
         val c = raw.trim()
         if (c.isEmpty()) {
@@ -105,12 +128,26 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
 
     GkScreenScaffold(header = { GkHeader(cfg.title, cfg.subtitle) }) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ScanFrame(size = maxWidth * 0.7f)
+            val frame = maxWidth * 0.7f
+            if (useCamera && hasCamera) {
+                QrCameraScanner(Modifier.size(frame).clip(RoundedCornerShape(24.dp))) { scanned ->
+                    if (!busy && scanned != lastScanned) {
+                        lastScanned = scanned
+                        code = scanned
+                        submit(scanned)
+                    }
+                }
+            } else {
+                ScanFrame(size = frame)
+            }
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            if (state.simulated) "Aponte a câmara ao QR do código. Nesta etapa, a leitura é simulada."
-            else "A leitura com a câmara ainda não está disponível. Introduza o código em baixo.",
+            when {
+                state.simulated -> "Aponte a câmara ao QR do código. Nesta etapa, a leitura é simulada."
+                hasCamera -> "Aponte a câmara ao QR do pedido. Sem QR à mão, introduza o código em baixo."
+                else -> "Sem acesso à câmara. Conceda a permissão ou introduza o código em baixo."
+            },
             textAlign = TextAlign.Center,
             style = AppType.caption,
             modifier = Modifier.fillMaxWidth(),
@@ -120,12 +157,12 @@ fun ScanScreen(mode: ScanMode, demoCode: String?) {
             GkLoading(message = "A ler…")
         } else if (state.simulated) {
             GkButton("Simular leitura", icon = Icons.Rounded.QrCode2, variant = GkButtonVariant.ACCENT, onClick = ::simulate)
+        } else if (!hasCamera) {
+            GkButton("Permitir câmara", icon = Icons.Rounded.CameraAlt, variant = GkButtonVariant.ACCENT, onClick = { permission.launch(Manifest.permission.CAMERA) })
         }
         Spacer(Modifier.height(20.dp))
-        if (state.simulated) {
-            GkOrDivider("ou introduza manualmente")
-            Spacer(Modifier.height(16.dp))
-        }
+        GkOrDivider("ou introduza manualmente")
+        Spacer(Modifier.height(16.dp))
         GkTextField(label = cfg.label, value = code, onValueChange = { code = it; error = null }, hint = cfg.hint, icon = Icons.Rounded.Tag)
         error?.let {
             Spacer(Modifier.height(12.dp))
