@@ -1,5 +1,9 @@
 package ao.isptec.geskitinfo
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.dp
 import ao.isptec.geskitinfo.core.di.registerServices
 import ao.isptec.geskitinfo.core.navigation.AppNavHost
@@ -39,10 +45,25 @@ import ao.isptec.geskitinfo.state.LocalAppState
  */
 @Composable
 fun GesKitInfoApp(state: AppState = remember { AppState() }) {
+    val context = LocalContext.current
     val messenger = remember { UiMessenger() }
-    remember(state) { registerServices(state, messenger) }
+    remember(state) { registerServices(state, context.applicationContext, messenger) }
     val navigator = remember { Navigator(AppRoute.Login) }
     val snackbar = remember { SnackbarHostState() }
+
+    // #42 — permissão de localização (modo servidor): pedida uma vez; recusa com mensagem clara.
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.none { it }) {
+            messenger.show("Sem permissão de localização não é possível registar nem levantar pedidos no DTI. Pode conceder em Definições › Apps › GesKitInfo › Permissões.")
+        }
+    }
+    LaunchedEffect(state.simulated) {
+        if (!state.simulated &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
 
     LaunchedEffect(messenger) {
         messenger.messages.collect { msg ->
