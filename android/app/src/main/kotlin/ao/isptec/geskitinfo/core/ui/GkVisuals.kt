@@ -3,6 +3,9 @@ package ao.isptec.geskitinfo.core.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.encoder.Encoder
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -98,11 +101,9 @@ fun GkLogo(size: Dp = 48.dp, modifier: Modifier = Modifier) {
 // ---------------------------------------------------------------- QrCodeView
 
 /**
- * Vista de "QR code" **determinística** desenhada em Canvas.
- *
- * Não é um QR real: gera uma matriz credível (com os três quadrados de posição)
- * a partir de [data], mais o código em grande por baixo para introdução manual.
- * Fica num único ficheiro, para ser trocado por um QR real numa etapa posterior.
+ * Vista de QR code **real** (F3 · #43), desenhada em Canvas a partir da matriz de
+ * módulos gerada pelo ZXing, mais o código em grande por baixo para introdução
+ * manual. É um QR standard, legível pela câmara (ver [ScanScreen]).
  */
 @Composable
 fun QrCodeView(
@@ -139,35 +140,12 @@ fun QrCodeView(
     }
 }
 
-private fun buildQrMatrix(seed: String, n: Int = 25): Array<BooleanArray> {
-    val m = Array(n) { BooleanArray(n) }
-    // Preenchimento pseudo-aleatório determinístico (FNV + xorshift), igual ao da versão Flutter.
-    var h = 2166136261L
-    for (code in seed) h = ((h xor code.code.toLong()) * 16777619L) and 0x7fffffffL
-    fun next(): Long {
-        h = h xor ((h shl 13) and 0x7fffffffL)
-        h = h xor (h shr 17)
-        h = h xor ((h shl 5) and 0x7fffffffL)
-        return h and 0x7fffffffL
-    }
-    for (r in 0 until n) for (c in 0 until n) m[r][c] = next() % 100 < 46
-
-    // Quadrados de posição (finders) nos três cantos
-    fun finder(top: Int, left: Int) {
-        for (r in -1..7) for (c in -1..7) {
-            val rr = top + r
-            val cc = left + c
-            if (rr !in 0 until n || cc !in 0 until n) continue
-            val inside = r in 0..6 && c in 0..6
-            val onBorder = r == 0 || r == 6 || c == 0 || c == 6
-            val inCore = r in 2..4 && c in 2..4
-            m[rr][cc] = inside && (onBorder || inCore)
-        }
-    }
-    finder(0, 0)
-    finder(0, n - 7)
-    finder(n - 7, 0)
-    return m
+/** Matriz de módulos de um QR real (ZXing), nível de correcção M. */
+private fun buildQrMatrix(data: String): Array<BooleanArray> {
+    val hints = mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")
+    val qr = Encoder.encode(data.ifEmpty { " " }, ErrorCorrectionLevel.M, hints)
+    val bm = checkNotNull(qr.matrix) { "ZXing não gerou a matriz do QR" }
+    return Array(bm.height) { y -> BooleanArray(bm.width) { x -> bm.get(x, y).toInt() == 1 } }
 }
 
 // ---------------------------------------------------------------- ScanFrame

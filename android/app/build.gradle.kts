@@ -67,6 +67,9 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
+    // ZXing: leitura e geração de QR (F3 · #43). Biblioteca de terceiros autorizada pelo docente.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
     testImplementation("junit:junit:4.13.2")
     // O org.json do Android só existe no dispositivo; nos testes locais usa-se a versão de referência.
     testImplementation("org.json:json:20250517")
