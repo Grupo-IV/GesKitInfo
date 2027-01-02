@@ -1,5 +1,6 @@
 package ao.isptec.geskitinfo.core.di
 
+import android.content.Context
 import android.os.Build
 import ao.isptec.geskitinfo.BuildConfig
 import ao.isptec.geskitinfo.core.utils.AppClock
@@ -40,6 +41,7 @@ import ao.isptec.geskitinfo.services.FakeWifiDirectService
 import ao.isptec.geskitinfo.services.LocationService
 import ao.isptec.geskitinfo.services.NotificationService
 import ao.isptec.geskitinfo.services.P2pService
+import ao.isptec.geskitinfo.services.RealLocationService
 import ao.isptec.geskitinfo.services.ScannerService
 import ao.isptec.geskitinfo.services.UiMessenger
 import ao.isptec.geskitinfo.state.AppState
@@ -74,9 +76,10 @@ inline fun <reified T : Any> sl(): T = ServiceLocator.get()
 
 /**
  * Regista os repositórios e serviços da app. Com servidor, todos os dados vêm
- * dele; a localização, a câmara e o Wi-Fi Direct continuam simulados.
+ * dele e a localização é real (GPS/Wi-Fi); a câmara e o Wi-Fi Direct do repasse
+ * offline continuam simulados.
  */
-fun registerServices(state: AppState, messenger: UiMessenger) {
+fun registerServices(state: AppState, appContext: Context, messenger: UiMessenger) {
     registerMocks(state, messenger)
     state.simulated = BuildConfig.SERVIDOR_URL.isBlank()
     if (state.simulated) return
@@ -85,13 +88,16 @@ fun registerServices(state: AppState, messenger: UiMessenger) {
     api.onSessionInvalid = state::forceSessionExpired
     val areas = Areas(api)
     val equipments = RemoteEquipmentRepository(api)
+    val locationRepo = RemoteLocationRepository(api)
+    ServiceLocator.register<LocationRepository>(locationRepo)
+    // #42 — localização real do dispositivo, ANTES do repositório de pedidos (que a captura).
+    ServiceLocator.register<LocationService>(RealLocationService(appContext, locationRepo))
     val requests = RemoteRequestRepository(api, areas, equipments, sl())
     ServiceLocator.register<AuthRepository>(RemoteAuthRepository(api, areas, device = "${Build.MANUFACTURER} ${Build.MODEL}"))
     ServiceLocator.register<UserRepository>(RemoteUserRepository(api, areas))
     ServiceLocator.register<GoogleAccounts>(CredentialManagerAccounts(BuildConfig.GOOGLE_CLIENT_ID))
     ServiceLocator.register<EquipmentRepository>(equipments)
     ServiceLocator.register<RequestRepository>(requests)
-    ServiceLocator.register<LocationRepository>(RemoteLocationRepository(api))
     ServiceLocator.register<TransferRepository>(RemoteTransferRepository(api, areas, requests))
     ServiceLocator.register<HelpRepository>(RemoteHelpRepository(api, requests))
 }
